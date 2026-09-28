@@ -7,24 +7,60 @@
 luh2_extract_year(luh, static_nc, year)
 }
 \arguments{
-\item{luh}{A `SpatRaster` returned by [luh2_load()].}
+\item{luh}{A \code{SpatRaster} returned by \code{\link[=luh2_load]{luh2_load()}}.}
 
-\item{static_nc}{Path to the LUH2 `staticData_quarterdeg.nc` file.}
+\item{static_nc}{Path to the LUH2 \code{staticData_quarterdeg.nc} file.}
 
 \item{year}{Integer. Target year (e.g. 2015).}
 }
 \value{
-A named list:
+A named list of \code{SpatRaster} objects:
 \describe{
-  \item{`luarea`}{`SpatRaster` of land use areas in km^2 per pool.}
-  \item{`cellarea`}{Single-layer `SpatRaster` of cell areas in km^2.}
-  \item{`icwtr`}{Single-layer `SpatRaster` of ice/water fraction.}
+\item{\code{luarea}}{Land use areas in km^2, one layer per LUH2 state, for
+\code{year} only (layer names have the year suffix stripped).}
+\item{\code{cellarea}}{Single layer. Grid cell area in km^2 (\code{carea}).}
+\item{\code{icwtr}}{Single layer. Ice and water fraction of the cell
+(\code{icwtr}), between 0 and 1.}
+\item{\code{ccode}}{Single layer. LUH2 country code per cell (\code{ccode}); 0
+over ocean.}
+\item{\code{fstnf}}{Single layer. Forest/non-forest flag (\code{fstnf}), 1 where
+the potential vegetation is forest, used to split natural land into
+\code{natfor} and \code{other} in \code{\link[=luh2_merge_planted]{luh2_merge_planted()}}.}
 }
 }
 \description{
-Subsets the LUH2 raster to a single year, multiplies shares by cell area,
-and returns both the raw area raster and the `cellarea` layer for downstream use.
+Subsets the LUH2 raster to a single year, multiplies the shares by cell
+area to get areas, and returns them together with the static grid layers
+(cell area, ice/water fraction, country code, forest/non-forest flag) that
+the rest of the pixel pipeline needs.
+}
+\details{
+LUH2 layers are named \verb{<state>_<index>}, where \verb{<index>} counts years from
+the first year in the file. The index for \code{year} is derived from
+\code{terra::time(luh)[1]}, so the function works for any LUH2 release as long
+as the time axis is set. An error is thrown if the requested year is not
+in the file.
+}
+\examples{
+\dontrun{
+luh <- luh2_load("data/LUH2/states.nc")
+extracted <- luh2_extract_year(luh, "data/LUH2/staticData_quarterdeg.nc", year = 2015)
+extracted$luarea
+}
+}
+\seealso{
+Other pixel pipeline functions: 
+\code{\link{luh2_build_pixels}()},
+\code{\link{luh2_crop_trend}()},
+\code{\link{luh2_export_gdx}()},
+\code{\link{luh2_load}()},
+\code{\link{luh2_merge_planted}()},
+\code{\link{luh2_pool_trend}()},
+\code{\link{luh2_suitability}()},
+\code{\link{luh2gdx}()},
+\code{\link{wdpa_process}()}
 }
 \author{
 Abhijeet Mishra, Claude Code
 }
+\concept{pixel pipeline functions}

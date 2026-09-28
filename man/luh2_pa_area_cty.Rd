@@ -8,21 +8,47 @@ luh2_pa_area_cty(pa_tif, cty_shp)
 }
 \arguments{
 \item{pa_tif}{Path to a protected area raster (km^2 per pixel) on the
-LUH2 grid, e.g. as produced by `wdpa_process(..., output = "pixel")`.}
+LUH2 grid, e.g. as produced by \code{wdpa_process(..., output = "pixel")}.}
 
 \item{cty_shp}{Path to the IMPACT regions shapefile. Must contain a
-`NEW_REGION` field used as the country identifier.}
+\code{NEW_REGION} field used as the country identifier.}
 }
 \value{
-A data frame with columns `cty` and `value` (protected area in
-  1000 ha).
+A data frame with columns \code{cty} and \code{value}, protected area in
+1000 ha. Ready to pass as the \code{pa00} argument of
+\code{\link[=luh2_export_elasticities_gdx]{luh2_export_elasticities_gdx()}}.
 }
 \description{
-Aggregates an already-processed protected area raster (e.g. the
-pixel-level output of [wdpa_process()], km^2 per pixel) to IMPACT country
-totals. Use this instead of [wdpa_process()] when a PA raster has already
-been built, to skip the (slow) geodatabase intersection step.
+Aggregates an already-processed protected area raster (the pixel-level
+output of \code{\link[=wdpa_process]{wdpa_process()}}, in km^2 per pixel) to IMPACT country totals.
+Use this rather than \code{\link[=wdpa_process]{wdpa_process()}} whenever a PA raster already exists,
+since it skips the slow geodatabase intersection.
+}
+\details{
+Pixels are assigned to countries by rasterizing the IMPACT shapefile with
+\code{touches = TRUE}. Protected area that falls outside the shapefile's
+coverage is dropped, so country totals from this function sit below
+published global protected area figures.
+}
+\examples{
+\dontrun{
+pa00 <- luh2_pa_area_cty("data/WDPA/pa_area_km2.tif",
+                         "data/IMPACT/impact_regions.shp")
+}
+}
+\seealso{
+Other country pipeline functions: 
+\code{\link{luh2_bii_coeff_cty}()},
+\code{\link{luh2_bii_coeff_cty_pixel}()},
+\code{\link{luh2_compute_gdppc}()},
+\code{\link{luh2_export_elasticities_gdx}()},
+\code{\link{luh2_fit_elasticities}()},
+\code{\link{luh2_landuse_elasticities}()},
+\code{\link{luh2_load_faoland}()},
+\code{\link{luh2_natfor_primary_share_cty}()},
+\code{\link{luh2_urban_area_cty}()}
 }
 \author{
 Abhijeet Mishra, Claude Code
 }
+\concept{country pipeline functions}

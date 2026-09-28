@@ -7,24 +7,49 @@
 luh2_urban_area_cty(states_nc, static_nc, cty_shp, year = 2021)
 }
 \arguments{
-\item{states_nc}{Path to the LUH2 `states.nc` file.}
+\item{states_nc}{Path to the LUH2 \code{states.nc} file.}
 
-\item{static_nc}{Path to the LUH2 `staticData_quarterdeg.nc` file.}
+\item{static_nc}{Path to the LUH2 \code{staticData_quarterdeg.nc} file.}
 
 \item{cty_shp}{Path to the IMPACT regions shapefile. Must contain a
-`NEW_REGION` field used as the country identifier.}
+\code{NEW_REGION} field used as the country identifier.}
 
-\item{year}{Integer. Target year. Default `2021`.}
+\item{year}{Integer. Target year. Default \code{2021}.}
 }
 \value{
-A data frame with columns `cty` and `value` (urban area in 1000 ha).
+A data frame with columns \code{cty} and \code{value}, urban area in
+1000 ha.
 }
 \description{
-Aggregates the LUH2 `urban` land-use layer to IMPACT country totals for a
-single year, for use as a fixed baseline land-use pool (see
-[luh2_export_elasticities_gdx()]) alongside cropland, pasture, forest, and
-other land.
+Aggregates the LUH2 \code{urban} layer to IMPACT country totals for a single
+year. Urban land is treated as a genuine land cover pool that is held
+fixed rather than reallocated, so it enters the model as a baseline stock
+in \code{LAND00} with no fitted elasticity (see
+\code{\link[=luh2_export_elasticities_gdx]{luh2_export_elasticities_gdx()}}).
+}
+\examples{
+\dontrun{
+urban <- luh2_urban_area_cty(
+    states_nc = "data/LUH2/states.nc",
+    static_nc = "data/LUH2/staticData_quarterdeg.nc",
+    cty_shp   = "data/IMPACT/impact_regions.shp",
+    year      = 2021
+)
+}
+}
+\seealso{
+Other country pipeline functions: 
+\code{\link{luh2_bii_coeff_cty}()},
+\code{\link{luh2_bii_coeff_cty_pixel}()},
+\code{\link{luh2_compute_gdppc}()},
+\code{\link{luh2_export_elasticities_gdx}()},
+\code{\link{luh2_fit_elasticities}()},
+\code{\link{luh2_landuse_elasticities}()},
+\code{\link{luh2_load_faoland}()},
+\code{\link{luh2_natfor_primary_share_cty}()},
+\code{\link{luh2_pa_area_cty}()}
 }
 \author{
 Abhijeet Mishra, Claude Code
 }
+\concept{country pipeline functions}

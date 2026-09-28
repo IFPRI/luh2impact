@@ -2,7 +2,7 @@
 % Please edit documentation in R/luh2_bii_coeff_cty.R
 \name{luh2_bii_coeff_cty}
 \alias{luh2_bii_coeff_cty}
-\title{Compute per-country BII coefficients per land pool}
+\title{Compute per-country BII coefficients per land pool from the literature}
 \usage{
 luh2_bii_coeff_cty(
   fao_land_csv,
@@ -18,53 +18,91 @@ luh2_bii_coeff_cty(
 )
 }
 \arguments{
-\item{fao_land_csv}{Path to the FAOSTAT `Inputs_LandUse_E_All_Data_(Normalized).csv` file.}
+\item{fao_land_csv}{Path to the FAOSTAT
+\verb{Inputs_LandUse_E_All_Data_(Normalized).csv} file.}
 
-\item{sets_xlsx}{Path to the IMPACT `Sets.xlsx` workbook.}
+\item{sets_xlsx}{Path to the IMPACT \code{Sets.xlsx} workbook
+(see \code{\link[=luh2_load_faoland]{luh2_load_faoland()}}).}
 
-\item{year}{Integer. Year to compute the `natfor` primary-forest share for. Default `2021`.}
+\item{year}{Integer. Year used for the \code{natfor} primary-forest share.
+Default \code{2021}.}
 
-\item{bii_primary_forested}{Numeric. BII coefficient for primary forest. Default `1.0`.}
+\item{bii_primary_forested}{Numeric. BII coefficient for primary forest.
+Default \code{1.0}.}
 
-\item{bii_secondary_forested}{Numeric. BII coefficient for secondary forest (approximate, see Details). Default `0.85`.}
+\item{bii_secondary_forested}{Numeric. BII coefficient for secondary
+forest (approximate, see Details). Default \code{0.85}.}
 
 \item{bii_other, bii_past, bii_plant, bii_crop}{Numeric. Flat BII
-coefficients matching `lumen.gms`'s existing `bii_coeff` table.
-Defaults `0.888, 0.791, 0.672, 0.576`.}
+coefficients matching the existing \code{bii_coeff} table in \code{lumen.gms}.
+Defaults \code{0.888}, \code{0.791}, \code{0.672}, \code{0.576}.}
 
 \item{bii_urban}{Numeric. Flat BII coefficient for urban land
-(approximate, see Details). Default `0.65`.}
+(approximate, see Details). Default \code{0.65}.}
 }
 \value{
-A data frame with columns `cty`, `fland`, `value` (BII
-  coefficient, 0-1), one row per country per pool - ready to export as a
-  GDX parameter alongside `LAND00`.
+A data frame with columns \code{cty}, \code{fland} and \code{value} (BII
+coefficient, 0 to 1), one row per country and pool, ready to pass as the
+\code{bii_coeff} argument of \code{\link[=luh2_export_elasticities_gdx]{luh2_export_elasticities_gdx()}}.
 }
 \description{
-Blends [luh2_natfor_primary_share_cty()]'s FAOSTAT-derived primary-forest
-share with primary/secondary forest BII coefficients from Leclere et al.
-(2018), Figure 3, to give `natfor` a country-specific BII coefficient
-rather than one flat global value. All other pools (`crop`, `past`,
-`other`, `plant`, `urban`) use the same flat coefficients as the existing
-LUMEN pixel-level implementation (`lumen.gms`'s `bii_coeff`) - no
-validated country-level split exists yet for those pools (see
-[luh2_natfor_primary_share_cty()] for what was tried and abandoned for
-`crop`/`past`/`other`).
+Blends the FAOSTAT-derived primary-forest share from
+\code{\link[=luh2_natfor_primary_share_cty]{luh2_natfor_primary_share_cty()}} with primary and secondary forest
+biodiversity intactness coefficients from Leclere et al. (2018), Figure 3,
+so that \code{natfor} gets a country-specific coefficient instead of one flat
+global value. The other pools (\code{crop}, \code{past}, \code{other}, \code{plant}, \code{urban})
+keep the flat coefficients already used in the LUMEN pixel implementation
+(\code{bii_coeff} in \code{lumen.gms}), because no validated country-level split
+exists for them yet - see \code{\link[=luh2_natfor_primary_share_cty]{luh2_natfor_primary_share_cty()}} for what was
+tried and abandoned.
 }
 \details{
-`bii_secondary_forested` (default `0.85`) is a visual read off Figure 3's
-forested-panel secondary-vegetation bars (excluding Timber, which maps to
-`plant`, not `natfor`) - an approximation, not a precisely digitized
-value. Adjust and re-run if a more precise source becomes available.
-`bii_urban` (default `0.65`) is likewise a visual read of Figure 3's
-`Urban` bars - `lumen.gms` has no precedent for it since urban is held
-fixed there rather than entering the pixel BII calc.
+The idea behind the blend is that BII compares current abundance against
+the same ecosystem's own undisturbed state, so a country whose remaining
+natural forest is largely primary should not score the same as one whose
+forest is largely regrowth. Only \code{natfor} is treated this way here.
 
-Countries with no reported "Naturally regenerating forest" (so
-`natfor_primary_share` is `NA`) fall back to the midpoint of
-`bii_primary_forested`/`bii_secondary_forested`, rather than dropping the
-country or assuming all-primary/all-secondary.
+Two defaults are approximate and worth revisiting if better numbers turn
+up. \code{bii_secondary_forested} (\code{0.85}) is read visually off Figure 3's
+forested-panel secondary-vegetation bars, excluding Timber, which maps to
+\code{plant} rather than \code{natfor}. \code{bii_urban} (\code{0.65}) is likewise a visual
+read of the Urban bars; \code{lumen.gms} offers no precedent for it, since
+urban land is held fixed there and never enters the pixel BII
+calculation. Neither value has been digitized from the source figure.
+
+Countries with no reported naturally regenerating forest (so
+\code{natfor_primary_share} is \code{NA}) fall back to the midpoint of
+\code{bii_primary_forested} and \code{bii_secondary_forested}, rather than being
+dropped or assumed to be all primary or all secondary.
+}
+\examples{
+\dontrun{
+bii <- luh2_bii_coeff_cty(
+    "data/FAOSTAT/Inputs_LandUse_E_All_Data_(Normalized).csv",
+    "data/IMPACT/Sets.xlsx"
+)
+}
+}
+\references{
+Leclere, D. et al. (2018). Towards pathways bending the curve of
+terrestrial biodiversity trends within the 21st century. IIASA.
+}
+\seealso{
+\code{\link[=luh2_bii_coeff_cty_pixel]{luh2_bii_coeff_cty_pixel()}} for the imagery-derived
+alternative, which varies by country for every pool.
+
+Other country pipeline functions: 
+\code{\link{luh2_bii_coeff_cty_pixel}()},
+\code{\link{luh2_compute_gdppc}()},
+\code{\link{luh2_export_elasticities_gdx}()},
+\code{\link{luh2_fit_elasticities}()},
+\code{\link{luh2_landuse_elasticities}()},
+\code{\link{luh2_load_faoland}()},
+\code{\link{luh2_natfor_primary_share_cty}()},
+\code{\link{luh2_pa_area_cty}()},
+\code{\link{luh2_urban_area_cty}()}
 }
 \author{
 Abhijeet Mishra, Claude Code
 }
+\concept{country pipeline functions}

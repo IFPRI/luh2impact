@@ -2,30 +2,62 @@
 % Please edit documentation in R/luh2_plot_bii.R
 \name{luh2_plot_bii}
 \alias{luh2_plot_bii}
-\title{Plot BII results from LUMEN output}
+\title{Plot LUMEN biodiversity intactness results}
 \usage{
 luh2_plot_bii(output_dir, cty_shp, save_png = TRUE)
 }
 \arguments{
-\item{output_dir}{Path to directory containing `solution_lu.gdx`.
-Country name is derived via `basename(output_dir)`.}
+\item{output_dir}{Path to the directory holding \code{solution_lu.gdx}. Its
+base name is used as the IMPACT country code and in the output file
+name.}
 
-\item{cty_shp}{Path to the IMPACT regions shapefile.}
+\item{cty_shp}{Path to the IMPACT regions shapefile, used for the country
+outline. Must contain a \code{NEW_REGION} field.}
 
-\item{save_png}{Logical. If `TRUE` (default), saves the combined figure as a
-PNG in `output_dir`.}
+\item{save_png}{Logical. If \code{TRUE} (default), the combined figure is
+written to \code{output_dir} as \verb{<cty>-bii.png}.}
 }
 \value{
-A `ggplot` object (the combined `ggarrange` figure), invisibly.
+Invisibly, the combined \code{ggpubr::ggarrange()} figure.
 }
 \description{
-Reads `bii_pixel` from `solution_lu.gdx` and produces a three-panel figure:
+Reads the pixel-level biodiversity intactness index (\code{bii_pixel}) from a
+LUMEN solution GDX and draws a three-panel figure for one country:
 \describe{
-  \item{Left}{BII score in 2021 (baseline), sequential green palette.}
-  \item{Centre}{BII score in 2050, same scale as 2021.}
-  \item{Right}{Change in BII 2021-2050, diverging red-blue palette centred at 0.}
+\item{Left}{BII in 2021, sequential green palette.}
+\item{Centre}{BII in 2050, on the same scale as the 2021 panel.}
+\item{Right}{Change between 2021 and 2050, diverging red-blue palette
+centred at zero and scaled symmetrically.}
 }
+}
+\details{
+BII is computed inside LUMEN from the per-pool BII coefficients and the
+solved pixel land use, so what is mapped here is the model's response to
+land use reallocation, not an observation. The country is
+taken from \code{basename(output_dir)}, and Alaska and Hawaii are cropped out
+for \code{USA}.
+}
+\section{Requirements}{
+
+Needs the \code{gamstransfer} package, which is shipped with GAMS rather than
+installed from CRAN.
+}
+
+\examples{
+\dontrun{
+luh2_plot_bii("outputs/CHM", "data/IMPACT/impact_regions.shp")
+}
+}
+\seealso{
+\code{\link[=luh2_bii_coeff_cty]{luh2_bii_coeff_cty()}} and \code{\link[=luh2_bii_coeff_cty_pixel]{luh2_bii_coeff_cty_pixel()}} for the
+coefficients the model uses.
+
+Other output functions: 
+\code{\link{luh2_plot_elasticities}()},
+\code{\link{luh2_plot_results}()},
+\code{\link{luh2_write_tifs}()}
 }
 \author{
 Abhijeet Mishra, Claude Code
 }
+\concept{output functions}

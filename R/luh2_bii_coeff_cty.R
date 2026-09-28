@@ -1,44 +1,68 @@
-#' Compute per-country BII coefficients per land pool
+#' Compute per-country BII coefficients per land pool from the literature
 #'
-#' Blends [luh2_natfor_primary_share_cty()]'s FAOSTAT-derived primary-forest
-#' share with primary/secondary forest BII coefficients from Leclere et al.
-#' (2018), Figure 3, to give `natfor` a country-specific BII coefficient
-#' rather than one flat global value. All other pools (`crop`, `past`,
-#' `other`, `plant`, `urban`) use the same flat coefficients as the existing
-#' LUMEN pixel-level implementation (`lumen.gms`'s `bii_coeff`) - no
-#' validated country-level split exists yet for those pools (see
-#' [luh2_natfor_primary_share_cty()] for what was tried and abandoned for
-#' `crop`/`past`/`other`).
+#' Blends the FAOSTAT-derived primary-forest share from
+#' [luh2_natfor_primary_share_cty()] with primary and secondary forest
+#' biodiversity intactness coefficients from Leclere et al. (2018), Figure 3,
+#' so that `natfor` gets a country-specific coefficient instead of one flat
+#' global value. The other pools (`crop`, `past`, `other`, `plant`, `urban`)
+#' keep the flat coefficients already used in the LUMEN pixel implementation
+#' (`bii_coeff` in `lumen.gms`), because no validated country-level split
+#' exists for them yet - see [luh2_natfor_primary_share_cty()] for what was
+#' tried and abandoned.
 #'
 #' @details
-#' `bii_secondary_forested` (default `0.85`) is a visual read off Figure 3's
-#' forested-panel secondary-vegetation bars (excluding Timber, which maps to
-#' `plant`, not `natfor`) - an approximation, not a precisely digitized
-#' value. Adjust and re-run if a more precise source becomes available.
-#' `bii_urban` (default `0.65`) is likewise a visual read of Figure 3's
-#' `Urban` bars - `lumen.gms` has no precedent for it since urban is held
-#' fixed there rather than entering the pixel BII calc.
+#' The idea behind the blend is that BII compares current abundance against
+#' the same ecosystem's own undisturbed state, so a country whose remaining
+#' natural forest is largely primary should not score the same as one whose
+#' forest is largely regrowth. Only `natfor` is treated this way here.
 #'
-#' Countries with no reported "Naturally regenerating forest" (so
+#' Two defaults are approximate and worth revisiting if better numbers turn
+#' up. `bii_secondary_forested` (`0.85`) is read visually off Figure 3's
+#' forested-panel secondary-vegetation bars, excluding Timber, which maps to
+#' `plant` rather than `natfor`. `bii_urban` (`0.65`) is likewise a visual
+#' read of the Urban bars; `lumen.gms` offers no precedent for it, since
+#' urban land is held fixed there and never enters the pixel BII
+#' calculation. Neither value has been digitized from the source figure.
+#'
+#' Countries with no reported naturally regenerating forest (so
 #' `natfor_primary_share` is `NA`) fall back to the midpoint of
-#' `bii_primary_forested`/`bii_secondary_forested`, rather than dropping the
-#' country or assuming all-primary/all-secondary.
+#' `bii_primary_forested` and `bii_secondary_forested`, rather than being
+#' dropped or assumed to be all primary or all secondary.
 #'
-#' @param fao_land_csv Path to the FAOSTAT `Inputs_LandUse_E_All_Data_(Normalized).csv` file.
-#' @param sets_xlsx Path to the IMPACT `Sets.xlsx` workbook.
-#' @param year Integer. Year to compute the `natfor` primary-forest share for. Default `2021`.
-#' @param bii_primary_forested Numeric. BII coefficient for primary forest. Default `1.0`.
-#' @param bii_secondary_forested Numeric. BII coefficient for secondary forest (approximate, see Details). Default `0.85`.
+#' @references
+#' Leclere, D. et al. (2018). Towards pathways bending the curve of
+#' terrestrial biodiversity trends within the 21st century. IIASA.
+#'
+#' @param fao_land_csv Path to the FAOSTAT
+#'   `Inputs_LandUse_E_All_Data_(Normalized).csv` file.
+#' @param sets_xlsx Path to the IMPACT `Sets.xlsx` workbook
+#'   (see [luh2_load_faoland()]).
+#' @param year Integer. Year used for the `natfor` primary-forest share.
+#'   Default `2021`.
+#' @param bii_primary_forested Numeric. BII coefficient for primary forest.
+#'   Default `1.0`.
+#' @param bii_secondary_forested Numeric. BII coefficient for secondary
+#'   forest (approximate, see Details). Default `0.85`.
 #' @param bii_other,bii_past,bii_plant,bii_crop Numeric. Flat BII
-#'   coefficients matching `lumen.gms`'s existing `bii_coeff` table.
-#'   Defaults `0.888, 0.791, 0.672, 0.576`.
+#'   coefficients matching the existing `bii_coeff` table in `lumen.gms`.
+#'   Defaults `0.888`, `0.791`, `0.672`, `0.576`.
 #' @param bii_urban Numeric. Flat BII coefficient for urban land
 #'   (approximate, see Details). Default `0.65`.
 #'
-#' @return A data frame with columns `cty`, `fland`, `value` (BII
-#'   coefficient, 0-1), one row per country per pool - ready to export as a
-#'   GDX parameter alongside `LAND00`.
+#' @return A data frame with columns `cty`, `fland` and `value` (BII
+#'   coefficient, 0 to 1), one row per country and pool, ready to pass as the
+#'   `bii_coeff` argument of [luh2_export_elasticities_gdx()].
+#' @seealso [luh2_bii_coeff_cty_pixel()] for the imagery-derived
+#'   alternative, which varies by country for every pool.
+#' @family country pipeline functions
 #' @author Abhijeet Mishra, Claude Code
+#' @examples
+#' \dontrun{
+#' bii <- luh2_bii_coeff_cty(
+#'     "data/FAOSTAT/Inputs_LandUse_E_All_Data_(Normalized).csv",
+#'     "data/IMPACT/Sets.xlsx"
+#' )
+#' }
 #' @export
 luh2_bii_coeff_cty <- function(fao_land_csv, sets_xlsx, year = 2021,
                                bii_primary_forested = 1.0, bii_secondary_forested = 0.85,

@@ -1,18 +1,32 @@
-#' Compute per-pixel linear trend for a land use pool
+#' Compute the per-pixel linear trend for a land use pool
 #'
-#' Sums the specified LUH2 layers for each year in the range and fits a
-#' per-pixel linear trend, returning the slope (change per year).
+#' Sums the requested LUH2 layers for each year in the period and fits a
+#' per-pixel linear trend, returning the slope (change in share per year).
+#' The slope is computed analytically from the centred time index rather than
+#' by fitting a model per pixel, which is what makes this usable over the
+#' whole 0.25 degree grid.
 #'
 #' @param luh A `SpatRaster` returned by [luh2_load()].
 #' @param pool_vars Character vector of LUH2 layer name prefixes to sum
 #'   (e.g. `c("c3ann", "c4ann", "c3per", "c4per", "c3nfx")` for crop,
 #'   `c("primf", "primn", "secdf")` for natural forest,
-#'   `c("secdn")` for other).
+#'   `c("secdn")` for other land).
 #' @param year_start Integer. First year of the trend period (e.g. 1990).
 #' @param year_end Integer. Last year of the trend period (e.g. 2015).
 #'
-#' @return A single-layer `SpatRaster` named `"pool_slope"`.
+#' @return A single-layer `SpatRaster` named `"pool_slope"`, in share per
+#'   year. Positive values mean the pool expanded over the period. Pixels
+#'   that are `NA` in every year stay `NA`.
+#' @family pixel pipeline functions
 #' @author Abhijeet Mishra, Claude Code
+#' @examples
+#' \dontrun{
+#' luh <- luh2_load("data/LUH2/states.nc")
+#' natfor_slope <- luh2_pool_trend(luh,
+#'                                 pool_vars  = c("primf", "primn", "secdf"),
+#'                                 year_start = 1990,
+#'                                 year_end   = 2015)
+#' }
 #' @export
 luh2_pool_trend <- function(luh, pool_vars, year_start, year_end) {
     # nolint start: commented_code_linter

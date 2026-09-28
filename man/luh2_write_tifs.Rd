@@ -2,25 +2,55 @@
 % Please edit documentation in R/luh2_write_tifs.R
 \name{luh2_write_tifs}
 \alias{luh2_write_tifs}
-\title{Write GeoTIFFs from LUMEN solution GDX}
+\title{Write GeoTIFFs from a LUMEN solution GDX}
 \usage{
 luh2_write_tifs(gdx_path, output_dir)
 }
 \arguments{
 \item{gdx_path}{Path to the LUMEN solution GDX file
-(e.g. `"outputs/CHM/solution_lu.gdx"`).}
+(e.g. \code{"outputs/CHM/solution_lu.gdx"}).}
 
-\item{output_dir}{Path to the directory where GeoTIFFs will be written.
-Also used to derive the country name via `basename(output_dir)`.}
+\item{output_dir}{Path to an existing directory where the GeoTIFFs are
+written. Existing files of the same name are overwritten.}
 }
 \value{
-Invisibly returns a named list of `SpatRaster` objects, one per pool.
+Invisibly, a named list of the \code{SpatRaster} objects written, one
+per pool, each with one layer per year named by the year.
 }
 \description{
-Reads the LUMEN solution GDX and writes one multi-layer GeoTIFF per land
-pool, with one layer per year. Output files are named `lu_<pool>.tif` and
-written to `output_dir`.
+Reads the solved pixel land use (\code{lu_out}) from a LUMEN solution GDX and
+writes one multi-layer GeoTIFF per land pool, with one layer per solution
+year. Files are named \verb{lu_<pool>.tif} and written into \code{output_dir}.
+}
+\details{
+Rasters are built directly from the pixel coordinates stored in the GDX
+(\code{pid_coords}) and then resampled onto the standard 0.25 degree LUH2 grid
+with nearest-neighbour, which keeps the output aligned with the model
+inputs and avoids the \code{NA} holes that come from snapping points to a grid.
+One file is written for each of \code{crop}, \code{natfor}, \code{past}, \code{other} and
+\code{plant}; urban land is fixed in LUMEN and is not part of the solution.
+}
+\section{Requirements}{
+
+Needs the \code{gamstransfer} package, which is shipped with GAMS rather than
+installed from CRAN.
+}
+
+\examples{
+\dontrun{
+luh2_write_tifs("outputs/CHM/solution_lu.gdx", "outputs/CHM")
+}
+}
+\seealso{
+\code{\link[=luh2_plot_results]{luh2_plot_results()}} and \code{\link[=luh2_plot_bii]{luh2_plot_bii()}}, which read the same
+outputs for plotting.
+
+Other output functions: 
+\code{\link{luh2_plot_bii}()},
+\code{\link{luh2_plot_elasticities}()},
+\code{\link{luh2_plot_results}()}
 }
 \author{
 Abhijeet Mishra, Claude Code
 }
+\concept{output functions}

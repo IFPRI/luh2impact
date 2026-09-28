@@ -1,14 +1,47 @@
 #' Export pixel data and IMPACT totals to GDX
 #'
-#' Writes all sets and parameters required by the LUMEN GAMS model into a
-#' single GDX file using `gamstransfer`.
+#' Writes every set and parameter the LUMEN GAMS model reads into a single
+#' GDX file. This is the last step of the pixel pipeline; the file it writes
+#' is what LUMEN is run against.
+#'
+#' @details
+#' Sets written: `pid` (pixels), `cty` (IMPACT countries), `fland` (the five
+#' allocated pools `crop`, `natfor`, `past`, `other`, `plant`), `yrs`,
+#' `coord`, and the `pid_cty` pixel-to-country map.
+#'
+#' Parameters written, all areas in 1000 ha:
+#' \describe{
+#'   \item{`luh2_base(pid,fland)`}{Baseline pixel area per pool.}
+#'   \item{`urban_area(pid)`}{Urban area per pixel, held fixed by LUMEN.}
+#'   \item{`carea(pid)`}{Cell area.}
+#'   \item{`avail_kha(pid)`}{Land available for allocation, excluding urban
+#'     land and ice/water.}
+#'   \item{`impact_total(cty,fland,yrs)`}{IMPACT control totals that the
+#'     pixel allocation must reproduce.}
+#'   \item{`pid_coords(pid,coord)`}{Pixel centre coordinates, used to map
+#'     the solution back to a raster in [luh2_write_tifs()].}
+#'   \item{`w_crop_exp`, `w_crop_con`, `w_natfor_loss`, `w_natfor_gain`,
+#'     `w_other_loss`, `w_other_gain`, `w_past`, `w_plant` (all `(pid)`)}{
+#'     Allocation weights, each summing to 1 within a country.}
+#'   \item{`pa_area(pid)` and `pa_area_cty(cty)`}{WDPA protected area per
+#'     pixel and its country total.}
+#'   \item{`suit(pid,fland)`}{Historical suitability index, 0 to 1.}
+#' }
+#' Note that `urban` is written as its own parameter rather than as a member
+#' of `fland`, because LUMEN does not reallocate it.
 #'
 #' @param df A pixel-level data frame returned by [luh2_build_pixels()].
-#' @param landx0 A data frame of IMPACT land use results with columns
-#'   `cty`, `fland`, `yrs`, `value`.
+#' @param landx0 A data frame of IMPACT land use results with columns `cty`,
+#'   `fland`, `yrs`, `value` (1000 ha) - the same object passed to
+#'   [luh2_build_pixels()].
 #' @param output_gdx Path to write the output GDX file.
 #'
-#' @return Invisibly returns `output_gdx`. Called for its side effect.
+#' @return Invisibly returns `output_gdx`. Called for its side effect of
+#'   writing that file.
+#' @section Requirements:
+#' Needs the `gamstransfer` package, which is shipped with GAMS rather than
+#' installed from CRAN.
+#' @family pixel pipeline functions
 #' @author Abhijeet Mishra, Claude Code
 #' @export
 luh2_export_gdx <- function(df, landx0, output_gdx) {

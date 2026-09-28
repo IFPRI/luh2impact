@@ -2,7 +2,7 @@
 % Please edit documentation in R/luh2_plot_elasticities.R
 \name{luh2_plot_elasticities}
 \alias{luh2_plot_elasticities}
-\title{Plot land-use elasticity distributions}
+\title{Plot land use elasticity distributions}
 \usage{
 luh2_plot_elasticities(
   results,
@@ -12,27 +12,46 @@ luh2_plot_elasticities(
 )
 }
 \arguments{
-\item{results}{The `results` data frame from [luh2_fit_elasticities()].}
+\item{results}{The \code{results} data frame from \code{\link[=luh2_fit_elasticities]{luh2_fit_elasticities()}}.}
 
-\item{region_map_xlsx}{Optional path to a region-mapping workbook with
-columns `cty` and `region`, used to restrict the plot to a single
-region (e.g. the world aggregate). If `NULL` (default), all countries
-in `results` are plotted.}
+\item{region_map_xlsx}{Optional path to a region mapping workbook with
+columns \code{cty} and \code{region}, used to restrict the plot to one region.
+If \code{NULL} (default), every country in \code{results} is plotted.}
 
-\item{region}{Character. Region to filter to when `region_map_xlsx` is
-supplied. Default `"WLD"`.}
+\item{region}{Character. Region to keep when \code{region_map_xlsx} is
+supplied. Default \code{"WLD"}.}
 
-\item{output_dir}{Optional directory to save `elas_box.png` and
-`elas_hist.png`. If `NULL` (default), plots are not written to disk.}
+\item{output_dir}{Optional directory in which to save \code{elas_box.png} and
+\code{elas_hist.png}. If \code{NULL} (default), nothing is written to disk.}
 }
 \value{
-A list with `box` and `hist` `ggplot` objects, invisibly.
+Invisibly, a list with the \code{box} and \code{hist} \code{ggplot} objects.
 }
 \description{
-Visualizes the country-level elasticities returned by
-[luh2_fit_elasticities()]: a boxplot of elasticities by driver and land
-use with outlier countries labelled, and a histogram of the same.
+Visualises the country-level elasticities from \code{\link[=luh2_fit_elasticities]{luh2_fit_elasticities()}}:
+a boxplot by driver and land use with the outlying countries labelled,
+and a histogram of the same values.
+}
+\details{
+Only \code{ok}-flagged rows are plotted, and zero and missing elasticities are
+excluded, so the figures show the fitted distribution rather than the
+zeros that stand in for countries that could not be fitted. Outliers are
+labelled by country code using the usual 1.5 IQR rule, computed within
+each land use and driver.
+}
+\examples{
+\dontrun{
+fit <- luh2_fit_elasticities(faoland, gdppc)
+luh2_plot_elasticities(fit$results, output_dir = "outputs/plots")
+}
+}
+\seealso{
+Other output functions: 
+\code{\link{luh2_plot_bii}()},
+\code{\link{luh2_plot_results}()},
+\code{\link{luh2_write_tifs}()}
 }
 \author{
 Abhijeet Mishra, Claude Code
 }
+\concept{output functions}

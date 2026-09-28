@@ -2,29 +2,56 @@
 % Please edit documentation in R/luh2_pool_trend.R
 \name{luh2_pool_trend}
 \alias{luh2_pool_trend}
-\title{Compute per-pixel linear trend for a land use pool}
+\title{Compute the per-pixel linear trend for a land use pool}
 \usage{
 luh2_pool_trend(luh, pool_vars, year_start, year_end)
 }
 \arguments{
-\item{luh}{A `SpatRaster` returned by [luh2_load()].}
+\item{luh}{A \code{SpatRaster} returned by \code{\link[=luh2_load]{luh2_load()}}.}
 
 \item{pool_vars}{Character vector of LUH2 layer name prefixes to sum
-(e.g. `c("c3ann", "c4ann", "c3per", "c4per", "c3nfx")` for crop,
-`c("primf", "primn", "secdf")` for natural forest,
-`c("secdn")` for other).}
+(e.g. \code{c("c3ann", "c4ann", "c3per", "c4per", "c3nfx")} for crop,
+\code{c("primf", "primn", "secdf")} for natural forest,
+\code{c("secdn")} for other land).}
 
 \item{year_start}{Integer. First year of the trend period (e.g. 1990).}
 
 \item{year_end}{Integer. Last year of the trend period (e.g. 2015).}
 }
 \value{
-A single-layer `SpatRaster` named `"pool_slope"`.
+A single-layer \code{SpatRaster} named \code{"pool_slope"}, in share per
+year. Positive values mean the pool expanded over the period. Pixels
+that are \code{NA} in every year stay \code{NA}.
 }
 \description{
-Sums the specified LUH2 layers for each year in the range and fits a
-per-pixel linear trend, returning the slope (change per year).
+Sums the requested LUH2 layers for each year in the period and fits a
+per-pixel linear trend, returning the slope (change in share per year).
+The slope is computed analytically from the centred time index rather than
+by fitting a model per pixel, which is what makes this usable over the
+whole 0.25 degree grid.
+}
+\examples{
+\dontrun{
+luh <- luh2_load("data/LUH2/states.nc")
+natfor_slope <- luh2_pool_trend(luh,
+                                pool_vars  = c("primf", "primn", "secdf"),
+                                year_start = 1990,
+                                year_end   = 2015)
+}
+}
+\seealso{
+Other pixel pipeline functions: 
+\code{\link{luh2_build_pixels}()},
+\code{\link{luh2_crop_trend}()},
+\code{\link{luh2_export_gdx}()},
+\code{\link{luh2_extract_year}()},
+\code{\link{luh2_load}()},
+\code{\link{luh2_merge_planted}()},
+\code{\link{luh2_suitability}()},
+\code{\link{luh2gdx}()},
+\code{\link{wdpa_process}()}
 }
 \author{
 Abhijeet Mishra, Claude Code
 }
+\concept{pixel pipeline functions}

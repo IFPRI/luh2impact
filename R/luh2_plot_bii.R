@@ -1,20 +1,41 @@
-#' Plot BII results from LUMEN output
+#' Plot LUMEN biodiversity intactness results
 #'
-#' Reads `bii_pixel` from `solution_lu.gdx` and produces a three-panel figure:
+#' Reads the pixel-level biodiversity intactness index (`bii_pixel`) from a
+#' LUMEN solution GDX and draws a three-panel figure for one country:
 #' \describe{
-#'   \item{Left}{BII score in 2021 (baseline), sequential green palette.}
-#'   \item{Centre}{BII score in 2050, same scale as 2021.}
-#'   \item{Right}{Change in BII 2021-2050, diverging red-blue palette centred at 0.}
+#'   \item{Left}{BII in 2021, sequential green palette.}
+#'   \item{Centre}{BII in 2050, on the same scale as the 2021 panel.}
+#'   \item{Right}{Change between 2021 and 2050, diverging red-blue palette
+#'     centred at zero and scaled symmetrically.}
 #' }
 #'
-#' @param output_dir Path to directory containing `solution_lu.gdx`.
-#'   Country name is derived via `basename(output_dir)`.
-#' @param cty_shp Path to the IMPACT regions shapefile.
-#' @param save_png Logical. If `TRUE` (default), saves the combined figure as a
-#'   PNG in `output_dir`.
+#' @details
+#' BII is computed inside LUMEN from the per-pool BII coefficients and the
+#' solved pixel land use, so what is mapped here is the model's response to
+#' land use reallocation, not an observation. The country is
+#' taken from `basename(output_dir)`, and Alaska and Hawaii are cropped out
+#' for `USA`.
 #'
-#' @return A `ggplot` object (the combined `ggarrange` figure), invisibly.
+#' @param output_dir Path to the directory holding `solution_lu.gdx`. Its
+#'   base name is used as the IMPACT country code and in the output file
+#'   name.
+#' @param cty_shp Path to the IMPACT regions shapefile, used for the country
+#'   outline. Must contain a `NEW_REGION` field.
+#' @param save_png Logical. If `TRUE` (default), the combined figure is
+#'   written to `output_dir` as `<cty>-bii.png`.
+#'
+#' @return Invisibly, the combined `ggpubr::ggarrange()` figure.
+#' @section Requirements:
+#' Needs the `gamstransfer` package, which is shipped with GAMS rather than
+#' installed from CRAN.
+#' @seealso [luh2_bii_coeff_cty()] and [luh2_bii_coeff_cty_pixel()] for the
+#'   coefficients the model uses.
+#' @family output functions
 #' @author Abhijeet Mishra, Claude Code
+#' @examples
+#' \dontrun{
+#' luh2_plot_bii("outputs/CHM", "data/IMPACT/impact_regions.shp")
+#' }
 #' @export
 luh2_plot_bii <- function(output_dir, cty_shp, save_png = TRUE) {
 
@@ -141,7 +162,7 @@ luh2_plot_bii <- function(output_dir, cty_shp, save_png = TRUE) {
         ggplot2::labs(title = "BII 2050")
 
     # ----------------------------------------------------------------
-    # Panel 3: ΔBII (2050 - 2021)
+    # Panel 3: change in BII (2050 - 2021)
     # ----------------------------------------------------------------
     p_change <- ggplot2::ggplot() +
         ggplot2::geom_tile(

@@ -1,36 +1,48 @@
-#' Calculate land use suitability index from LUH2 historical data
+#' Calculate a land use suitability index from LUH2 historical data
 #'
 #' Computes a suitability index for each land pool by averaging historical
-#' land use shares over a specified time window. Pixels with consistently
-#' high shares of a given land type over centuries are considered more
-#' suitable for that land type in future projections.
+#' land use shares over a long time window. Pixels that have held a high
+#' share of a given land type over centuries are treated as more suitable for
+#' that land type in future projections, and the index is used to weight
+#' reallocation in [luh2_build_pixels()] and exported to LUMEN as `suit`.
 #'
-#' @param luh SpatRaster from [luh2_load()].
-#' @param year_start Integer. Start year for suitability window (e.g. 1700).
-#' @param year_end Integer. End year for suitability window (e.g. 2015).
-#' @param subsample Integer. Step size for subsampling years to speed up
-#'   computation. Default is 10 (every 10th year).
+#' @param luh A `SpatRaster` returned by [luh2_load()].
+#' @param year_start Integer. Start year of the suitability window.
+#'   Default `1715`.
+#' @param year_end Integer. End year of the suitability window.
+#'   Default `2015`.
+#' @param subsample Integer. Step between the years actually read, to keep
+#'   the computation tractable. Default `10` (every 10th year).
 #'
-#' @return SpatRaster with 4 layers: \code{suit_crop}, \code{suit_natfor},
-#'   \code{suit_past}, \code{suit_other}. Values range from 0 to 1,
-#'   representing the mean share of each land pool over the specified window.
+#' @return A four-layer `SpatRaster`: `suit_crop`, `suit_natfor`,
+#'   `suit_past`, `suit_other`. Values run from 0 to 1 and are the mean share
+#'   of each pool over the sampled years.
 #'
 #' @details
-#' Land pool definitions follow LUH2 variable groupings:
+#' Land pool definitions follow the LUH2 variable groupings:
 #' \itemize{
-#'   \item \code{crop}: c3ann, c4ann, c3per, c4per, c3nfx
-#'   \item \code{natfor}: primf, secdf
-#'   \item \code{past}: pastr, range
-#'   \item \code{other}: primn, secdn
+#'   \item `crop`: c3ann, c4ann, c3per, c4per, c3nfx
+#'   \item `natfor`: primf, secdf
+#'   \item `past`: pastr, range
+#'   \item `other`: primn, secdn
 #' }
 #' Within each year, variables are summed across pool members before
-#' averaging across years.
+#' averaging across years. `plant` and `urban` get no suitability layer:
+#' planted forest is placed by proximity instead (see [luh2_build_pixels()]),
+#' and urban land is held fixed.
 #'
+#' Unlike the other pixel functions, layer indices are derived from the
+#' hard-coded LUH2 historical epoch (`index = year - 849`) rather than from
+#' `terra::time(luh)`, so `year_start` and `year_end` must refer to a LUH2
+#' file that starts in 850.
+#'
+#' @family pixel pipeline functions
+#' @author Abhijeet Mishra, Claude Code
 #' @examples
 #' \dontrun{
-#' luh  <- luh2_load("states.nc")
+#' luh  <- luh2_load("data/LUH2/states.nc")
 #' suit <- luh2_suitability(luh, year_start = 1700, year_end = 2015)
-#' plot(suit)
+#' terra::plot(suit)
 #' }
 #'
 #' @export

@@ -2,7 +2,7 @@
 % Please edit documentation in R/luh2_build_pixels.R
 \name{luh2_build_pixels}
 \alias{luh2_build_pixels}
-\title{Build pixel-level data frame with weights}
+\title{Build the pixel-level data frame with weights}
 \usage{
 luh2_build_pixels(
   luh,
@@ -18,43 +18,101 @@ luh2_build_pixels(
 )
 }
 \arguments{
-\item{luh}{A `SpatRaster` of historical land use shares returned by
-[luh2_load()].}
+\item{luh}{A \code{SpatRaster} of historical land use shares returned by
+\code{\link[=luh2_load]{luh2_load()}}, used here to derive the suitability index.}
 
-\item{shares}{A `SpatRaster` of adjusted land use shares returned by
-[luh2_merge_planted()].}
+\item{shares}{A \code{SpatRaster} of adjusted land use shares returned by
+\code{\link[=luh2_merge_planted]{luh2_merge_planted()}}.}
 
-\item{crop_trend}{A single-layer `SpatRaster` of crop slope returned by
-[luh2_pool_trend()].}
+\item{crop_trend}{A single-layer \code{SpatRaster} of crop slope returned by
+\code{\link[=luh2_pool_trend]{luh2_pool_trend()}}.}
 
-\item{natfor_trend}{A single-layer `SpatRaster` of natural forest slope
-returned by [luh2_pool_trend()].}
+\item{natfor_trend}{A single-layer \code{SpatRaster} of natural forest slope
+returned by \code{\link[=luh2_pool_trend]{luh2_pool_trend()}}.}
 
-\item{other_trend}{A single-layer `SpatRaster` of other land slope
-returned by [luh2_pool_trend()].}
+\item{other_trend}{A single-layer \code{SpatRaster} of other land slope
+returned by \code{\link[=luh2_pool_trend]{luh2_pool_trend()}}.}
 
-\item{cellarea}{A single-layer `SpatRaster` of cell areas in km^2.}
+\item{cellarea}{A single-layer \code{SpatRaster} of cell areas in km^2.}
 
-\item{icwtr}{A single-layer `SpatRaster` of ice/water fraction.}
+\item{icwtr}{A single-layer \code{SpatRaster} of ice/water fraction.}
 
-\item{cty_shp}{Path to the IMPACT regions shapefile. Must contain a `NEW_REGION`
-field used as the country identifier.}
+\item{cty_shp}{Path to the IMPACT regions shapefile. Must contain a
+\code{NEW_REGION} field used as the country identifier.}
 
-\item{landx0}{A data frame of IMPACT land use results with columns
-`cty`, `fland`, `yrs`, `value`.}
+\item{landx0}{A data frame of IMPACT land use results with columns \code{cty},
+\code{fland}, \code{yrs}, \code{value} (1000 ha), e.g. \code{LANDX0} read from an IMPACT
+solution GDX. Must contain the year 2021.}
 
-\item{pa_tif}{Path to the WDPA protected area raster (km^2 per pixel)
-produced by [wdpa_process()]. If `NULL`, PA area is not included.}
+\item{pa_tif}{Path to a WDPA protected area raster (km^2 per pixel) on the
+LUH2 grid, as produced by \code{\link[=wdpa_process]{wdpa_process()}}. If \code{NULL} (default),
+\code{pa_area} is set to 0 for every pixel.}
 }
 \value{
-A data frame with one row per pixel containing areas, shares,
-  weights, country assignments, and protected area coverage.
+A data frame with one row per land pixel and a unique \code{pid},
+containing:
+\describe{
+\item{\code{pid}, \code{cty}, \code{x}, \code{y}}{Pixel identifier, IMPACT country, and cell
+centre coordinates.}
+\item{\code{carea_km2}, \code{carea_kha}, \code{icwtr}, \code{land_frac}, \code{avail_kha}}{Cell
+area, ice/water fraction, and land available for allocation
+(\code{carea_kha * land_frac} less urban), in 1000 ha unless named km2.}
+\item{\code{crop_area}, \code{natfor_area}, \code{past_area}, \code{other_area},
+\code{plant_area}, \code{urban_area}}{Rebalanced pool areas in 1000 ha.}
+\item{\verb{*_share}, \code{sharetotal}}{The same pools as shares of cell area,
+recomputed after rebalancing.}
+\item{\code{pa_area}}{Protected area in 1000 ha, capped as described above.}
+\item{\code{crop_slope}, \code{natfor_slope}, \code{other_slope}, \code{plant_prox}}{Trend
+and proximity inputs to the weights, with \code{NA} set to 0.}
+\item{\code{suit_crop}, \code{suit_natfor}, \code{suit_past}, \code{suit_other}}{Suitability
+index from \code{\link[=luh2_suitability]{luh2_suitability()}}.}
+\item{\code{w_crop_exp}, \code{w_crop_con}, \code{w_natfor_loss}, \code{w_natfor_gain},
+\code{w_other_loss}, \code{w_other_gain}, \code{w_past}, \code{w_plant}}{Allocation
+weights, each summing to 1 within a country.}
+}
 }
 \description{
-Rasterizes the IMPACT country shapefile to match the shares grid, merges
-all raster data into a pixel-level data frame, computes land pool areas,
-available land, and spatial weights for each pool.
+Rasterizes the IMPACT regions shapefile onto the LUH2 grid, merges every
+raster input into one pixel-level data frame, rebalances the pixel areas
+so they add up to the IMPACT country totals, and computes the spatial
+weights LUMEN uses to place land use change within a country. This is the
+step that produces everything \code{\link[=luh2_export_gdx]{luh2_export_gdx()}} writes.
+}
+\details{
+Pixel areas are reconciled with the IMPACT control totals by iterative
+proportional fitting: up to 20 passes that distribute each country's gap
+for a pool across its pixels in proportion to the pool's current pixel
+area, cap each pixel at its available land, and rescale when the pools
+together overshoot. The loop stops early once the largest country level
+absolute gap falls below 1000 ha, and progress is printed for each pass.
+The control totals are taken from \code{landx0} for 2021, which is hard-coded.
+
+Two other fixed choices are worth knowing about. Pixels are assigned to
+countries with \code{touches = TRUE}, so border pixels go to a country instead
+of dropping out as \code{NA}, and South Sudan (\code{SSD}) is removed because it is
+not an IMPACT region. Protected area per pixel is capped at 90 percent of
+available land, since WDPA polygon edges can otherwise report more
+protected area than a 0.25 degree cell contains.
+
+Weights are area times the relevant historical trend times suitability,
+normalised to sum to 1 within each country, separately for expansion and
+contraction of crop, natural forest and other land. Pasture is weighted by
+area and suitability only, and planted forest by area and the mean planted
+area of neighbouring cells, because neither has a trend layer.
+}
+\seealso{
+Other pixel pipeline functions: 
+\code{\link{luh2_crop_trend}()},
+\code{\link{luh2_export_gdx}()},
+\code{\link{luh2_extract_year}()},
+\code{\link{luh2_load}()},
+\code{\link{luh2_merge_planted}()},
+\code{\link{luh2_pool_trend}()},
+\code{\link{luh2_suitability}()},
+\code{\link{luh2gdx}()},
+\code{\link{wdpa_process}()}
 }
 \author{
 Abhijeet Mishra, Claude Code
 }
+\concept{pixel pipeline functions}

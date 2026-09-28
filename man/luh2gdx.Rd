@@ -2,7 +2,7 @@
 % Please edit documentation in R/luh2gdx.R
 \name{luh2gdx}
 \alias{luh2gdx}
-\title{Run the full LUH2-to-GDX pipeline}
+\title{Run the full LUH2-to-GDX pixel pipeline}
 \usage{
 luh2gdx(
   states_nc,
@@ -18,35 +18,85 @@ luh2gdx(
 )
 }
 \arguments{
-\item{states_nc}{Path to the LUH2 `states.nc` file.}
+\item{states_nc}{Path to the LUH2 \code{states.nc} file.}
 
-\item{static_nc}{Path to the LUH2 `staticData_quarterdeg.nc` file.}
+\item{static_nc}{Path to the LUH2 \code{staticData_quarterdeg.nc} file.}
 
-\item{planted_tif}{Path to the planted forest GeoTIFF (e.g. `sdpt_global.tif`).}
+\item{planted_tif}{Path to the planted forest GeoTIFF
+(e.g. \code{sdpt_global.tif}).}
 
-\item{cty_shp}{Path to the IMPACT regions shapefile.}
+\item{cty_shp}{Path to the IMPACT regions shapefile. Must contain a
+\code{NEW_REGION} field used as the country identifier.}
 
-\item{impact_gdx}{Path to the IMPACT scenario GDX file.}
+\item{impact_gdx}{Path to the IMPACT scenario GDX file, read for its
+\code{LANDX0} land use results.}
 
 \item{output_gdx}{Path to write the output GDX file.}
 
-\item{year}{Integer. Target baseline year to extract from LUH2 (e.g. 2015).}
+\item{year}{Integer. Target baseline year to extract from LUH2.
+Default \code{2015}.}
 
-\item{year_start}{Integer. Start year for trend estimation (e.g. 1990).}
+\item{year_start}{Integer. First year of the trend period. Default \code{1990}.}
 
-\item{year_end}{Integer. End year for trend estimation (e.g. 2015).}
+\item{year_end}{Integer. Last year of the trend period. Default \code{2015}.}
 
-\item{pa_tif}{Path to the WDPA protected area raster (km^2 per pixel)
-produced by [wdpa_process()]. If `NULL`, PA area is set to zero.}
+\item{pa_tif}{Path to a WDPA protected area raster (km^2 per pixel)
+produced by \code{\link[=wdpa_process]{wdpa_process()}}. If \code{NULL} (default), protected area is set
+to zero.}
 }
 \value{
 Invisibly returns the path to the written GDX file.
 }
 \description{
-Convenience wrapper that calls all processing steps in sequence and writes
-the final GDX file. Each intermediate step can be run and tested individually
-using the underlying functions.
+Convenience wrapper that runs every step of the pixel pipeline in order
+and writes the LUMEN input GDX. Each step is also exported, so the
+pipeline can be run piece by piece when debugging or when only part of it
+needs to be redone.
+}
+\details{
+The steps, in order: \code{\link[=luh2_load]{luh2_load()}}; \code{\link[=luh2_pool_trend]{luh2_pool_trend()}} three times, for
+crop, natural forest (primf + primn + secdf) and other land (secdn);
+\code{\link[=luh2_extract_year]{luh2_extract_year()}}; \code{\link[=luh2_merge_planted]{luh2_merge_planted()}}; reading \code{LANDX0} from
+\code{impact_gdx} with \code{DOORMAT::readGDX()}; \code{\link[=luh2_build_pixels]{luh2_build_pixels()}}; and
+\code{\link[=luh2_export_gdx]{luh2_export_gdx()}}. Progress is reported with messages as it goes.
+
+Protected areas are not processed here. Pass an already-rasterized WDPA
+layer through \code{pa_tif} if protected area should be carried into LUMEN; see
+\code{\link[=wdpa_process]{wdpa_process()}} for building one.
+}
+\section{Requirements}{
+
+Needs the \code{gamstransfer} package, which is shipped with GAMS rather than
+installed from CRAN.
+}
+
+\examples{
+\dontrun{
+luh2gdx(
+    states_nc   = "data/LUH2/states.nc",
+    static_nc   = "data/LUH2/staticData_quarterdeg.nc",
+    planted_tif = "data/SDPT/sdpt_global.tif",
+    cty_shp     = "data/IMPACT/impact_regions.shp",
+    impact_gdx  = "data/IMPACT/solution.gdx",
+    output_gdx  = "outputs/lumen_input.gdx",
+    year        = 2021,
+    pa_tif      = "data/WDPA/pa_area_km2.tif"
+)
+}
+}
+\seealso{
+Other pixel pipeline functions: 
+\code{\link{luh2_build_pixels}()},
+\code{\link{luh2_crop_trend}()},
+\code{\link{luh2_export_gdx}()},
+\code{\link{luh2_extract_year}()},
+\code{\link{luh2_load}()},
+\code{\link{luh2_merge_planted}()},
+\code{\link{luh2_pool_trend}()},
+\code{\link{luh2_suitability}()},
+\code{\link{wdpa_process}()}
 }
 \author{
 Abhijeet Mishra, Claude Code
 }
+\concept{pixel pipeline functions}

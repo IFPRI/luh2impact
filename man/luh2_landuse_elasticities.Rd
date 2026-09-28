@@ -2,7 +2,7 @@
 % Please edit documentation in R/luh2_landuse_elasticities.R
 \name{luh2_landuse_elasticities}
 \alias{luh2_landuse_elasticities}
-\title{Run the full FAOSTAT land-use elasticity pipeline}
+\title{Run the full FAOSTAT land use elasticity pipeline}
 \usage{
 luh2_landuse_elasticities(
   fao_land_csv,
@@ -31,98 +31,145 @@ luh2_landuse_elasticities(
 )
 }
 \arguments{
-\item{fao_land_csv}{Path to the FAOSTAT `Inputs_LandUse_E_All_Data_(Normalized).csv` file.}
+\item{fao_land_csv}{Path to the FAOSTAT
+\verb{Inputs_LandUse_E_All_Data_(Normalized).csv} file.}
 
-\item{sets_xlsx}{Path to the IMPACT `Sets.xlsx` workbook. Must contain a
-`Regions` sheet mapping FAO country codes (`FCTY`) to IMPACT regions (`CTY`).}
+\item{sets_xlsx}{Path to the IMPACT \code{Sets.xlsx} workbook. Must contain a
+\code{Regions} sheet mapping FAO country codes (\code{FCTY}) to IMPACT regions
+(\code{CTY}).}
 
-\item{ssp_gdx}{Path to the SSP scenario GDX file (must contain `OECD_GDP`
-and `POP` symbols).}
+\item{ssp_gdx}{Path to the SSP scenario GDX file (must contain the
+\code{OECD_GDP} and \code{POP} symbols).}
 
 \item{fao_country_map_csv}{Path to a FAOSTAT country-code-to-ISO3 mapping
-CSV (columns 4 and 8 must be the FAO country code and ISO3 code).}
+CSV; columns 4 and 8 are read as the FAO country code and the ISO3 code.}
 
-\item{wb_gdppc_csv}{Path to the World Bank `NY.GDP.PCAP.PP.CD` GDP per
-capita (PPP) CSV, used to backfill IMPACT countries missing from the SSP GDX.}
+\item{wb_gdppc_csv}{Path to the World Bank \code{NY.GDP.PCAP.PP.CD} GDP per
+capita (PPP) CSV, in the standard World Bank layout with four header
+lines and one column per year.}
 
 \item{output_gdx}{Path to write the output GDX file.}
 
-\item{ssp}{Character. SSP scenario to use. Default `"SSP2"`.}
+\item{ssp}{Character. SSP scenario to use. Default \code{"SSP2"}.}
 
-\item{year_min}{Integer. Earliest year to retain. Default `1995`.}
+\item{year_min}{Integer. Earliest year to retain. Default \code{1995}.}
 
-\item{year_max}{Integer. Latest year to include when fitting elasticities. Default `2023`.}
+\item{year_max}{Integer. Latest year to include when fitting.
+Default \code{2023}.}
 
-\item{base_year}{Integer. Year to use for baseline land areas in the GDX. Default `2021`.}
+\item{base_year}{Integer. Year used for the baseline land areas in the
+GDX. Default \code{2021}.}
 
-\item{min_obs}{Integer. Minimum observations required per country regression. Default `10`.}
+\item{min_obs}{Integer. Minimum observations required per country
+regression. Default \code{10}.}
 
-\item{plot_dir}{Optional directory to save elasticity distribution plots.
-If `NULL` (default), plots are not generated.}
+\item{plot_dir}{Optional directory to save the elasticity distribution
+plots. If \code{NULL} (default), no plots are produced.}
 
-\item{region_map_xlsx, region}{Passed to [luh2_plot_elasticities()].}
+\item{region_map_xlsx, region}{Passed to \code{\link[=luh2_plot_elasticities]{luh2_plot_elasticities()}}.}
 
 \item{pa_tif}{Optional path to an already-processed WDPA raster (km^2 per
-pixel, e.g. `wdpa_process(..., output = "pixel")` output). If supplied
-(along with `cty_shp`), protected area is aggregated to IMPACT
-countries via [luh2_pa_area_cty()] and written as `LANDPA00`. Takes
-precedence over `gdb_path`. Default `NULL` (skip).}
+pixel, the output of \code{wdpa_process(..., output = "pixel")}). Requires
+\code{cty_shp}. Takes precedence over \code{gdb_path}. Default \code{NULL}.}
 
-\item{gdb_path}{Optional path to the WDPA geodatabase (`.gdb` folder),
-used only when `pa_tif` is not supplied. If supplied (along with
-`static_nc` and `cty_shp`), protected area is processed from scratch via
-[wdpa_process()] and written as `LANDPA00`. Default `NULL` (skip).}
+\item{gdb_path}{Optional path to the WDPA geodatabase (\code{.gdb} folder),
+used only when \code{pa_tif} is not supplied. Requires \code{static_nc} and
+\code{cty_shp}, and is considerably slower. Default \code{NULL}.}
 
-\item{states_nc}{Optional path to the LUH2 `states.nc` file. If supplied
-(along with `static_nc` and `cty_shp`), urban area is aggregated to
-IMPACT countries via [luh2_urban_area_cty()] and added to `LAND00` as
-`item = "urban"`. Default `NULL` (skip).}
+\item{states_nc}{Optional path to the LUH2 \code{states.nc} file. Requires
+\code{static_nc} and \code{cty_shp}. When supplied, urban area is added to
+\code{LAND00}. Default \code{NULL}.}
 
-\item{static_nc}{Path to the LUH2 `staticData_quarterdeg.nc` file.
-Required when `gdb_path` (without `pa_tif`) or `states_nc` is supplied.}
+\item{static_nc}{Path to the LUH2 \code{staticData_quarterdeg.nc} file.
+Required when \code{states_nc}, or \code{gdb_path} without \code{pa_tif}, is supplied.}
 
 \item{cty_shp}{Path to the IMPACT regions shapefile. Required when
-`pa_tif`, `gdb_path`, or `states_nc` is supplied.}
+\code{pa_tif}, \code{gdb_path} or \code{states_nc} is supplied.}
 
 \item{wdpa_year}{Integer. Only PAs designated by this year are included
-when processing from `gdb_path` (see [wdpa_process()]). Default `2021`.}
+when processing from \code{gdb_path} (see \code{\link[=wdpa_process]{wdpa_process()}}). Default \code{2021}.}
 
-\item{urban_year}{Integer. Target year for the urban area aggregation.
-Defaults to `base_year` when `NULL`.}
+\item{urban_year}{Integer. Year for the urban area aggregation. Defaults
+to \code{base_year} when \code{NULL}.}
 
-\item{bii_year}{Integer. Year to compute the `natfor` primary-forest share
-for (see [luh2_bii_coeff_cty()]). Defaults to `base_year` when `NULL`.
-Ignored when `bii_pixel_csv` is supplied.}
+\item{bii_year}{Integer. Year used for the \code{natfor} primary-forest share
+(see \code{\link[=luh2_bii_coeff_cty]{luh2_bii_coeff_cty()}}). Defaults to \code{base_year} when \code{NULL}, and
+is ignored when \code{bii_pixel_csv} is supplied.}
 
 \item{bii_pixel_csv}{Optional path to a pixel-derived BII coefficient CSV
-(see [luh2_bii_coeff_cty_pixel()]). If supplied, `BII_COEFF` is built
-from this imagery-derived table instead of the literature-based.
-use bii_pixel_csv <- system.file("extdata", "pixel_bii_coeff_fraction_r090.csv", package = "luh2impact")
-[luh2_bii_coeff_cty()]. Default `NULL` (use the literature-based
-coefficients).}
+(see \code{\link[=luh2_bii_coeff_cty_pixel]{luh2_bii_coeff_cty_pixel()}}). When supplied, \code{BII_COEFF} is built
+from that imagery-derived table instead of the literature-based
+\code{\link[=luh2_bii_coeff_cty]{luh2_bii_coeff_cty()}}. The table shipped with the package is at
+\code{system.file("extdata", "pixel_bii_coeff_fraction_r090.csv", package = "luh2impact")}.
+Default \code{NULL}.}
 }
 \value{
-Invisibly returns a list with `results` (elasticity estimates)
-  and `output_gdx` (path written).
+Invisibly, a list with \code{results} (the elasticity estimates from
+\code{\link[=luh2_fit_elasticities]{luh2_fit_elasticities()}}) and \code{output_gdx} (the path written).
 }
 \description{
-Convenience wrapper that loads FAOSTAT land-use data and GDP per capita,
-fits per-country land-use elasticities, optionally plots them, and writes
-the result to a GDX file. Each step can be run and tested individually
-using the underlying functions.
+Convenience wrapper that loads FAOSTAT land use and GDP per capita data,
+fits per-country land use elasticities, optionally adds urban land,
+protected area and biodiversity coefficients, and writes the IMPACT input
+GDX. Each step is also exported and can be run on its own.
 }
 \details{
-Urban land (`item = "urban"` in `LAND00`, from [luh2_urban_area_cty()])
-is a fixed baseline land-cover pool. Protected area is NOT a land cover -
-it overlays crop/natfor/past/other - so it is written separately as an
-aggregate `LANDPA00(cty)` floor (from [luh2_pa_area_cty()] or
-[wdpa_process()]), not as a `LAND00` item. Neither gets a fitted
-`LANDELAS` entry yet. BII coefficients (`BII_COEFF(cty,fland)`, from
-[luh2_bii_coeff_cty()]) are always computed and written, since they only
-need `fao_land_csv`/`sets_xlsx` (already required). Pass `bii_pixel_csv`
-to use [luh2_bii_coeff_cty_pixel()]'s imagery-derived coefficients
+Only the elasticity core is mandatory. The optional pieces switch on when
+their inputs are supplied:
+\itemize{
+\item Urban land (\code{item = "urban"} in \code{LAND00}, via
+\code{\link[=luh2_urban_area_cty]{luh2_urban_area_cty()}}) is added when \code{states_nc} is given. It is a
+fixed baseline cover and gets no fitted elasticity.
+\item Protected area is written as an aggregate \code{LANDPA00(cty)} floor,
+not as a \code{LAND00} item, because it is not a land cover of its own -
+it overlays \code{natfor}, \code{past} and \code{other}. Supply either \code{pa_tif}
+(fast, via \code{\link[=luh2_pa_area_cty]{luh2_pa_area_cty()}}) or \code{gdb_path} (slow, via
+\code{\link[=wdpa_process]{wdpa_process()}}); \code{pa_tif} wins if both are given.
+\item BII coefficients (\code{BII_COEFF(cty,fland)}) are always computed and
+written, since \code{\link[=luh2_bii_coeff_cty]{luh2_bii_coeff_cty()}} needs only \code{fao_land_csv} and
+\code{sets_xlsx}, which are required anyway. Supply \code{bii_pixel_csv} to use
+the imagery-derived coefficients from \code{\link[=luh2_bii_coeff_cty_pixel]{luh2_bii_coeff_cty_pixel()}}
 instead.
+}
+Inputs are validated before any of the slow steps run: \code{cty_shp} is
+required whenever \code{pa_tif}, \code{gdb_path} or \code{states_nc} is supplied, and
+\code{static_nc} whenever \code{states_nc} or a bare \code{gdb_path} is.
+}
+\section{Requirements}{
+
+Needs the \code{gamstransfer} package, which is shipped with GAMS rather than
+installed from CRAN.
+}
+
+\examples{
+\dontrun{
+luh2_landuse_elasticities(
+    fao_land_csv        = "data/FAOSTAT/Inputs_LandUse_E_All_Data_(Normalized).csv",
+    sets_xlsx           = "data/IMPACT/Sets.xlsx",
+    ssp_gdx             = "data/SSP/ssp.gdx",
+    fao_country_map_csv = "data/FAOSTAT/country_codes.csv",
+    wb_gdppc_csv        = "data/WorldBank/API_NY.GDP.PCAP.PP.CD.csv",
+    output_gdx          = "outputs/landuse.gdx",
+    states_nc           = "data/LUH2/states.nc",
+    static_nc           = "data/LUH2/staticData_quarterdeg.nc",
+    cty_shp             = "data/IMPACT/impact_regions.shp",
+    pa_tif              = "data/WDPA/pa_area_km2.tif"
+)
+}
+}
+\seealso{
+Other country pipeline functions: 
+\code{\link{luh2_bii_coeff_cty}()},
+\code{\link{luh2_bii_coeff_cty_pixel}()},
+\code{\link{luh2_compute_gdppc}()},
+\code{\link{luh2_export_elasticities_gdx}()},
+\code{\link{luh2_fit_elasticities}()},
+\code{\link{luh2_load_faoland}()},
+\code{\link{luh2_natfor_primary_share_cty}()},
+\code{\link{luh2_pa_area_cty}()},
+\code{\link{luh2_urban_area_cty}()}
 }
 \author{
 Abhijeet Mishra, Claude Code
 }
+\concept{country pipeline functions}

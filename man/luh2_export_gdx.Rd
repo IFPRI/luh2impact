@@ -7,20 +7,68 @@
 luh2_export_gdx(df, landx0, output_gdx)
 }
 \arguments{
-\item{df}{A pixel-level data frame returned by [luh2_build_pixels()].}
+\item{df}{A pixel-level data frame returned by \code{\link[=luh2_build_pixels]{luh2_build_pixels()}}.}
 
-\item{landx0}{A data frame of IMPACT land use results with columns
-`cty`, `fland`, `yrs`, `value`.}
+\item{landx0}{A data frame of IMPACT land use results with columns \code{cty},
+\code{fland}, \code{yrs}, \code{value} (1000 ha) - the same object passed to
+\code{\link[=luh2_build_pixels]{luh2_build_pixels()}}.}
 
 \item{output_gdx}{Path to write the output GDX file.}
 }
 \value{
-Invisibly returns `output_gdx`. Called for its side effect.
+Invisibly returns \code{output_gdx}. Called for its side effect of
+writing that file.
 }
 \description{
-Writes all sets and parameters required by the LUMEN GAMS model into a
-single GDX file using `gamstransfer`.
+Writes every set and parameter the LUMEN GAMS model reads into a single
+GDX file. This is the last step of the pixel pipeline; the file it writes
+is what LUMEN is run against.
+}
+\details{
+Sets written: \code{pid} (pixels), \code{cty} (IMPACT countries), \code{fland} (the five
+allocated pools \code{crop}, \code{natfor}, \code{past}, \code{other}, \code{plant}), \code{yrs},
+\code{coord}, and the \code{pid_cty} pixel-to-country map.
+
+Parameters written, all areas in 1000 ha:
+\describe{
+\item{\code{luh2_base(pid,fland)}}{Baseline pixel area per pool.}
+\item{\code{urban_area(pid)}}{Urban area per pixel, held fixed by LUMEN.}
+\item{\code{carea(pid)}}{Cell area.}
+\item{\code{avail_kha(pid)}}{Land available for allocation, excluding urban
+land and ice/water.}
+\item{\code{impact_total(cty,fland,yrs)}}{IMPACT control totals that the
+pixel allocation must reproduce.}
+\item{\code{pid_coords(pid,coord)}}{Pixel centre coordinates, used to map
+the solution back to a raster in \code{\link[=luh2_write_tifs]{luh2_write_tifs()}}.}
+\item{\code{w_crop_exp}, \code{w_crop_con}, \code{w_natfor_loss}, \code{w_natfor_gain},
+\code{w_other_loss}, \code{w_other_gain}, \code{w_past}, \code{w_plant} (all \code{(pid)})}{
+Allocation weights, each summing to 1 within a country.}
+\item{\code{pa_area(pid)} and \code{pa_area_cty(cty)}}{WDPA protected area per
+pixel and its country total.}
+\item{\code{suit(pid,fland)}}{Historical suitability index, 0 to 1.}
+}
+Note that \code{urban} is written as its own parameter rather than as a member
+of \code{fland}, because LUMEN does not reallocate it.
+}
+\section{Requirements}{
+
+Needs the \code{gamstransfer} package, which is shipped with GAMS rather than
+installed from CRAN.
+}
+
+\seealso{
+Other pixel pipeline functions: 
+\code{\link{luh2_build_pixels}()},
+\code{\link{luh2_crop_trend}()},
+\code{\link{luh2_extract_year}()},
+\code{\link{luh2_load}()},
+\code{\link{luh2_merge_planted}()},
+\code{\link{luh2_pool_trend}()},
+\code{\link{luh2_suitability}()},
+\code{\link{luh2gdx}()},
+\code{\link{wdpa_process}()}
 }
 \author{
 Abhijeet Mishra, Claude Code
 }
+\concept{pixel pipeline functions}

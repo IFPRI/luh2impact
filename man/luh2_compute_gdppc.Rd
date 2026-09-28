@@ -2,7 +2,7 @@
 % Please edit documentation in R/luh2_compute_gdppc.R
 \name{luh2_compute_gdppc}
 \alias{luh2_compute_gdppc}
-\title{Compute IMPACT-country GDP per capita from SSP data with WB fallback}
+\title{Compute IMPACT-country GDP per capita from SSP data, with a World Bank fallback}
 \usage{
 luh2_compute_gdppc(
   ssp_gdx,
@@ -15,47 +15,93 @@ luh2_compute_gdppc(
 )
 }
 \arguments{
-\item{ssp_gdx}{Path to the SSP scenario GDX file (must contain `OECD_GDP`
-and `POP` symbols).}
+\item{ssp_gdx}{Path to the SSP scenario GDX file (must contain the
+\code{OECD_GDP} and \code{POP} symbols).}
 
 \item{fao_country_map_csv}{Path to a FAOSTAT country-code-to-ISO3 mapping
-CSV (columns 4 and 8 must be the FAO country code and ISO3 code).}
+CSV; columns 4 and 8 are read as the FAO country code and the ISO3 code.}
 
-\item{sets_xlsx}{Path to the IMPACT `Sets.xlsx` workbook (see [luh2_load_faoland()]).}
+\item{sets_xlsx}{Path to the IMPACT \code{Sets.xlsx} workbook
+(see \code{\link[=luh2_load_faoland]{luh2_load_faoland()}}).}
 
-\item{wb_gdppc_csv}{Path to the World Bank `NY.GDP.PCAP.PP.CD` GDP per
-capita (PPP) CSV, used to backfill IMPACT countries missing from the SSP GDX.}
+\item{wb_gdppc_csv}{Path to the World Bank \code{NY.GDP.PCAP.PP.CD} GDP per
+capita (PPP) CSV, in the standard World Bank layout with four header
+lines and one column per year.}
 
-\item{ssp}{Character. SSP scenario to use. Default `"SSP2"`.}
+\item{ssp}{Character. SSP scenario to use. Default \code{"SSP2"}.}
 
-\item{year_min, year_max}{Integer. Year range to retain from the World Bank series.}
+\item{year_min, year_max}{Integer. Year range to retain from the World Bank
+series. Defaults \code{1995} and \code{2023}.}
 }
 \value{
-A data frame with columns `cty`, `year`, `value` (thousand USD
-  per capita), `item = "gdppc"`, `unit = "000USD"`.
+A data frame with columns \code{cty}, \code{year}, \code{value} (thousand USD per
+capita), \code{item} (always \code{"gdppc"}) and \code{unit} (always \code{"000USD"}) -
+the same shape as \code{\link[=luh2_load_faoland]{luh2_load_faoland()}}'s output, so the two can be
+row-bound before fitting.
 }
 \description{
-Builds annual GDP per capita (thousand USD) by IMPACT country from SSP2
-GDP and population series in an SSP scenario GDX, aggregated from the
-SSPdb country level to IMPACT regions. Countries missing from the SSP GDX
-mapping are backfilled from World Bank GDP per capita (PPP), with manual
-extrapolations for Afghanistan, Syria, and Venezuela - see Details.
+Builds an annual GDP per capita series (thousand USD) per IMPACT country
+from the SSP GDP and population projections in an SSP scenario GDX,
+aggregated from SSP country level to IMPACT regions. IMPACT countries that
+the SSP mapping does not reach are backfilled from World Bank GDP per
+capita (PPP), with manual extrapolations for Afghanistan, Syria and
+Venezuela - see Details.
 }
 \details{
-Manual CAGR-based backfills/forward-fills applied after the World Bank
-merge, replicating known analyst adjustments used in the original
-elasticity workbook because World Bank coverage does not reach back to
-`year_min` (Afghanistan, Syria) or capture recent years cleanly
-(Venezuela, due to hyperinflation-era swings):
+GDP is taken from the \code{GDP|PPP} variable of \code{OECD_GDP} and population from
+\code{POP} (both genders, total tranche), each summed to IMPACT region before
+dividing. Hong Kong, Macao and Taiwan are pooled with mainland China (FAO
+country code 351) so that the SSP series line up with the IMPACT region
+definition. Countries with no SSP entry take the World Bank series
+instead; the two sources are row-bound, so a country appears from one or
+the other, never both.
+
+Manual CAGR-based backfills and forward-fills are applied after the World
+Bank merge, replicating analyst adjustments from the original elasticity
+workbook where World Bank coverage does not reach back to \code{year_min}
+(Afghanistan, Syria) or does not capture recent years cleanly (Venezuela,
+because of the hyperinflation-era swings):
 \itemize{
-  \item AFG: years `year_min`-1999 back-filled from the 1999-2024 CAGR
-    `(2201/813)^(1/25)-1`.
-  \item SYR: years `year_min`-2016 back-filled from the 2016-2022 CAGR
-    `(4772/3265)^(1/6)-1`; 2023 manually set to 4800 (current USD, pre-scaling).
-  \item VEN: years 2012-2023 forward-filled from a 55-year CAGR
-    `(21241/13889)^(1/55)-1`.
+\item AFG: years \code{year_min} to 1999 back-filled at the 1999-2024 CAGR
+\code{(2201/813)^(1/25)-1}.
+\item SYR: years \code{year_min} to 2016 back-filled at the 2016-2022 CAGR
+\code{(4772/3265)^(1/6)-1}; 2023 set manually to 4800 (current USD, before
+scaling).
+\item VEN: years 2012 to 2023 forward-filled at a 55-year CAGR
+\code{(21241/13889)^(1/55)-1}.
 }
+These three adjustments are hard-coded, including their years and
+endpoint values, and are not re-derived from the data.
+}
+\section{Requirements}{
+
+Reads the SSP GDX with \code{DOORMAT::readGDX()}, which needs a working GDX
+backend.
+}
+
+\examples{
+\dontrun{
+gdppc <- luh2_compute_gdppc(
+    ssp_gdx             = "data/SSP/ssp.gdx",
+    fao_country_map_csv = "data/FAOSTAT/country_codes.csv",
+    sets_xlsx           = "data/IMPACT/Sets.xlsx",
+    wb_gdppc_csv        = "data/WorldBank/API_NY.GDP.PCAP.PP.CD.csv"
+)
+}
+}
+\seealso{
+Other country pipeline functions: 
+\code{\link{luh2_bii_coeff_cty}()},
+\code{\link{luh2_bii_coeff_cty_pixel}()},
+\code{\link{luh2_export_elasticities_gdx}()},
+\code{\link{luh2_fit_elasticities}()},
+\code{\link{luh2_landuse_elasticities}()},
+\code{\link{luh2_load_faoland}()},
+\code{\link{luh2_natfor_primary_share_cty}()},
+\code{\link{luh2_pa_area_cty}()},
+\code{\link{luh2_urban_area_cty}()}
 }
 \author{
 Abhijeet Mishra, Claude Code
 }
+\concept{country pipeline functions}

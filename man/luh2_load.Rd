@@ -2,19 +2,45 @@
 % Please edit documentation in R/luh2_load.R
 \name{luh2_load}
 \alias{luh2_load}
-\title{Load and clean LUH2 states NetCDF}
+\title{Load and clean the LUH2 states NetCDF}
 \usage{
 luh2_load(states_nc)
 }
 \arguments{
-\item{states_nc}{Path to the LUH2 `states.nc` file.}
+\item{states_nc}{Path to the LUH2 \code{states.nc} file.}
 }
 \value{
-A `SpatRaster` with all land use state share layers.
+A \code{SpatRaster} with one layer per land use state and year, named
+\verb{<state>_<index>} where \verb{<index>} is the 1-based year offset from the
+first year of the file (850 for the LUH2 historical release).
 }
 \description{
-Reads the LUH2 `states.nc` file and removes non-share layers (`secma`, `secmb`).
+Reads the LUH2 \code{states.nc} file and drops the two layers that are not land
+use shares (\code{secma}, secondary mean age, and \code{secmb}, secondary mean
+biomass), so that every remaining layer is a \verb{<pool>_<year index>} share
+between 0 and 1.
+}
+\examples{
+\dontrun{
+luh <- luh2_load("data/LUH2/states.nc")
+names(luh)[1:5]
+}
+}
+\seealso{
+\code{\link[=luh2_extract_year]{luh2_extract_year()}} to convert shares to areas for one year.
+
+Other pixel pipeline functions: 
+\code{\link{luh2_build_pixels}()},
+\code{\link{luh2_crop_trend}()},
+\code{\link{luh2_export_gdx}()},
+\code{\link{luh2_extract_year}()},
+\code{\link{luh2_merge_planted}()},
+\code{\link{luh2_pool_trend}()},
+\code{\link{luh2_suitability}()},
+\code{\link{luh2gdx}()},
+\code{\link{wdpa_process}()}
 }
 \author{
 Abhijeet Mishra, Claude Code
 }
+\concept{pixel pipeline functions}

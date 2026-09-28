@@ -7,28 +7,68 @@
 luh2_plot_results(output_dir, cty_shp, save_png = TRUE)
 }
 \arguments{
-\item{output_dir}{Path to directory containing `lu_<pool>.tif` files and the
-solution GDX. Country name is derived via `basename(output_dir)`.}
+\item{output_dir}{Path to the directory holding the \verb{lu_<pool>.tif} files
+and \code{solution_lu.gdx}. Its base name is used as the IMPACT country code
+and in the output file names.}
 
-\item{cty_shp}{Path to the IMPACT regions shapefile.}
+\item{cty_shp}{Path to the IMPACT regions shapefile, used for the country
+outline. Must contain a \code{NEW_REGION} field.}
 
-\item{save_png}{Logical. If `TRUE` (default), saves each plot as a PNG file
-in `output_dir`.}
+\item{save_png}{Logical. If \code{TRUE} (default), each figure is written to
+\code{output_dir} as \verb{<cty>-shares.png}, \verb{<cty>-area.png},
+\verb{<cty>-areachange.png}, \verb{<cty>-dominant.png} and
+\verb{<cty>-dominantRGB.png}.}
 }
 \value{
-A named list of `ggplot` objects: `changes`, `shares`, `dominant`.
+Invisibly, a named list of \code{ggplot} objects: \code{shares}, \code{area} and
+\code{dominant}. The area-change and RGB figures are written to disk but not
+returned.
 }
 \description{
-Reads GeoTIFFs written by [luh2_write_tifs()] and produces three plots:
-\describe{
-  \item{`changes`}{Faceted map of land use change vs 2021 for years 2035 and 2050,
-    one panel per pool. Diverging red-blue palette, symmetric scale.}
-  \item{`shares`}{Faceted map of land use shares for 2021 and 2050,
-    faceted by pool and year.}
-  \item{`dominant`}{Map of dominant land use pool per pixel for 2021 and 2050,
-    coloured by pool with alpha proportional to share.}
+Reads the GeoTIFFs written by \code{\link[=luh2_write_tifs]{luh2_write_tifs()}} together with the LUMEN
+solution GDX in the same directory, and draws a set of maps of the solved
+land use for one country.
 }
+\details{
+Five figures are produced, all restricted to the country whose code is
+\code{basename(output_dir)} and all comparing 2021 with 2050 (whichever of
+those years the solution contains):
+\describe{
+\item{shares}{Share of available land per pool, faceted by pool and
+year. Shares below 0.5 percent are dropped so the maps stay readable.}
+\item{area}{The same facets showing area in 1000 ha, with the fill
+giving the share and transparency the area.}
+\item{area change}{Change in area between 2021 and 2050 per pool, on a
+red-white-green diverging scale centred at zero.}
+\item{dominant}{The pool with the largest share in each pixel, coloured
+by pool with transparency proportional to that share.}
+\item{dominant RGB}{A share-weighted blend of the pool colours per
+pixel, so mixed pixels read as a mixed colour instead of being
+collapsed to a single winner.}
+}
+Shares are computed against \code{avail_kha} from the solution GDX, not against
+the full cell area. Alaska and Hawaii are cropped out for \code{USA} so the
+contiguous states are not squeezed.
+}
+\section{Requirements}{
+
+Needs the \code{gamstransfer} package, which is shipped with GAMS rather than
+installed from CRAN.
+}
+
+\examples{
+\dontrun{
+luh2_write_tifs("outputs/CHM/solution_lu.gdx", "outputs/CHM")
+luh2_plot_results("outputs/CHM", "data/IMPACT/impact_regions.shp")
+}
+}
+\seealso{
+Other output functions: 
+\code{\link{luh2_plot_bii}()},
+\code{\link{luh2_plot_elasticities}()},
+\code{\link{luh2_write_tifs}()}
 }
 \author{
 Abhijeet Mishra, Claude Code
 }
+\concept{output functions}

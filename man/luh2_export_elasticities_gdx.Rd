@@ -2,7 +2,7 @@
 % Please edit documentation in R/luh2_export_elasticities_gdx.R
 \name{luh2_export_elasticities_gdx}
 \alias{luh2_export_elasticities_gdx}
-\title{Export land-use elasticities and initial areas to GDX}
+\title{Export land use elasticities and baseline areas to GDX}
 \usage{
 luh2_export_elasticities_gdx(
   results,
@@ -16,55 +16,100 @@ luh2_export_elasticities_gdx(
 )
 }
 \arguments{
-\item{results}{The `results` data frame from [luh2_fit_elasticities()].}
+\item{results}{The \code{results} data frame from \code{\link[=luh2_fit_elasticities]{luh2_fit_elasticities()}}.}
 
-\item{faoland}{A data frame returned by [luh2_load_faoland()], used to
-pull baseline land areas for `base_year`.}
+\item{faoland}{A data frame returned by \code{\link[=luh2_load_faoland]{luh2_load_faoland()}}, used for
+the baseline land areas in \code{base_year}.}
 
 \item{output_gdx}{Path to write the output GDX file.}
 
-\item{base_year}{Integer. Year to use for the `LAND00` baseline land
-parameter. Default `2021`.}
+\item{base_year}{Integer. Year used for the \code{LAND00} baseline.
+Default \code{2021}.}
 
-\item{extra_land00}{Optional data frame with columns `cty`, `item`,
-`value` to append to `LAND00` as additional baseline land-use pools
-that are genuinely distinct land covers (e.g. `item = "urban"` from
-[luh2_urban_area_cty()]). These pools have no corresponding
-`LANDELAS` entry - they are fixed baseline stocks, not fitted against
-cropland/GDP dynamics. Protected area does NOT belong here - it is not
-a distinct land cover, it overlays crop/natfor/past/other, so it is
-written separately as `LANDPA00` via the `pa00` argument. Default
-`NULL` (no extra pools).}
+\item{extra_land00}{Optional data frame with columns \code{cty}, \code{item},
+\code{value} appended to \code{LAND00} as additional baseline pools that are
+genuinely distinct land covers (e.g. \code{item = "urban"} from
+\code{\link[=luh2_urban_area_cty]{luh2_urban_area_cty()}}). These pools get no \code{LANDELAS} entry - they
+are fixed stocks, not fitted against cropland and income. Protected
+area does not belong here: it is not a distinct cover, it overlays
+\code{natfor}, \code{past} and \code{other}, so it goes through \code{pa00} instead.
+Default \code{NULL}.}
 
-\item{pa00}{Optional data frame with columns `cty`, `value` (aggregate
-protected non-crop land area, 1000 ha), e.g. from [luh2_pa_area_cty()]
-or [wdpa_process()]. Written as a separate `LANDPA00(cty)` GDX
-parameter - a floor on protected land, not a `LAND00` pool. Default
-`NULL` (skip).}
+\item{pa00}{Optional data frame with columns \code{cty} and \code{value} (aggregate
+protected non-crop land area in 1000 ha), e.g. from
+\code{\link[=luh2_pa_area_cty]{luh2_pa_area_cty()}}. Written as \code{LANDPA00(cty)}, a floor on protected
+land rather than a \code{LAND00} pool. Default \code{NULL}.}
 
-\item{bii_coeff}{Optional data frame with columns `cty`, `fland`, `value`
-(BII coefficient, 0-1), e.g. from [luh2_bii_coeff_cty()]. Written as a
-`BII_COEFF(cty,fland)` GDX parameter for computing country-level BII in
-IMPACT. Default `NULL` (skip).}
+\item{bii_coeff}{Optional data frame with columns \code{cty}, \code{fland} and
+\code{value} (0 to 1), e.g. from \code{\link[=luh2_bii_coeff_cty]{luh2_bii_coeff_cty()}} or
+\code{\link[=luh2_bii_coeff_cty_pixel]{luh2_bii_coeff_cty_pixel()}}. Written as \code{BII_COEFF(cty,fland)}.
+Default \code{NULL}.}
 
-\item{author}{Character. Recorded in the GDX as provenance metadata
-(see `gdx_metadata` in the Return section). Defaults to the OS user
-running the current R session (`Sys.info()[["user"]]`) if `NULL` - not
-the package maintainer - since the point is tracking who actually
-generated this specific file, which matters once it's version
-controlled and multiple people may run this function.}
+\item{author}{Character. Recorded in the GDX as provenance. Defaults to
+the OS user running the session (\code{Sys.info()[["user"]]}) rather than the
+package maintainer, since the point is to record who generated this
+particular file once it is version controlled and several people can
+run the pipeline.}
 }
 \value{
-Invisibly returns `output_gdx`. Called for its side effect. The
-  GDX also contains a `gdx_metadata` set recording `author=...`,
-  `created_at=...` (local timestamp), and `package=...` (installed
-  `luh2impact` version) - GDX has no native file-level metadata, so this
-  is stored as a small set whose elements carry the information as text.
+Invisibly returns \code{output_gdx}. Called for its side effect of
+writing that file. The GDX also carries a \code{gdx_metadata} set with
+\code{author=...}, \code{created_at=...} (local timestamp) and \code{package=...}
+(installed \code{luh2impact} version); GDX has no file-level metadata, so
+this is stored as a small set whose elements carry the text.
 }
 \description{
-Writes elasticity estimates (raw and "ok"-flagged), observation counts,
-and baseline FAOSTAT land areas to a GDX file for use as LUMEN model inputs.
+Writes the fitted elasticities, their diagnostics, baseline FAOSTAT land
+areas and the optional protected area and biodiversity parameters into a
+single GDX file for the IMPACT land use module.
+}
+\details{
+Parameters written:
+\describe{
+\item{\code{LANDELAS(cty,land_use,driver)}}{Elasticities used by the model:
+\code{ok}-flagged rows only.}
+\item{\code{LANDELAS_RAW_ELAST}, \code{LANDELAS_RAW_SE}, \code{LANDELAS_RAW_PVAL}}{The
+same estimates, standard errors and p-values for every row including
+the flagged ones, kept for diagnostics.}
+\item{\code{LANDELAS_RAW_NOBS(cty,land_use)}}{Observation count behind each
+regression.}
+\item{\code{LAND00(cty,item)}}{Baseline land area in 1000 ha for \code{base_year},
+covering \code{crop}, \code{natfor}, \code{other}, \code{past} and \code{plant}, plus anything
+passed through \code{extra_land00}.}
+\item{\code{LANDPA00(cty)}}{Written only when \code{pa00} is supplied: the
+aggregate protected area floor in 1000 ha.}
+\item{\code{BII_COEFF(cty,fland)}}{Written only when \code{bii_coeff} is supplied:
+the biodiversity intactness coefficient per pool, 0 to 1.}
+}
+The \code{driver} index of the elasticity parameters takes the values \code{crop}
+and \code{gdppc}.
+}
+\section{Requirements}{
+
+Needs the \code{gamstransfer} package, which is shipped with GAMS rather than
+installed from CRAN.
+}
+
+\examples{
+\dontrun{
+fit <- luh2_fit_elasticities(faoland, gdppc)
+luh2_export_elasticities_gdx(fit$results, faoland, "outputs/landuse.gdx",
+                             base_year = 2021)
+}
+}
+\seealso{
+Other country pipeline functions: 
+\code{\link{luh2_bii_coeff_cty}()},
+\code{\link{luh2_bii_coeff_cty_pixel}()},
+\code{\link{luh2_compute_gdppc}()},
+\code{\link{luh2_fit_elasticities}()},
+\code{\link{luh2_landuse_elasticities}()},
+\code{\link{luh2_load_faoland}()},
+\code{\link{luh2_natfor_primary_share_cty}()},
+\code{\link{luh2_pa_area_cty}()},
+\code{\link{luh2_urban_area_cty}()}
 }
 \author{
 Abhijeet Mishra, Claude Code
 }
+\concept{country pipeline functions}

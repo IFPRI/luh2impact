@@ -2,28 +2,69 @@
 % Please edit documentation in R/luh2_load_faoland.R
 \name{luh2_load_faoland}
 \alias{luh2_load_faoland}
-\title{Load and map FAOSTAT land use data to IMPACT countries}
+\title{Load FAOSTAT land use data and map it to IMPACT countries}
 \usage{
 luh2_load_faoland(fao_land_csv, sets_xlsx, year_min = 1995)
 }
 \arguments{
-\item{fao_land_csv}{Path to the FAOSTAT `Inputs_LandUse_E_All_Data_(Normalized).csv` file.}
+\item{fao_land_csv}{Path to the FAOSTAT
+\verb{Inputs_LandUse_E_All_Data_(Normalized).csv} file.}
 
-\item{sets_xlsx}{Path to the IMPACT `Sets.xlsx` workbook. Must contain a
-`Regions` sheet mapping FAO country codes (`FCTY`) to IMPACT regions (`CTY`).}
+\item{sets_xlsx}{Path to the IMPACT \code{Sets.xlsx} workbook. Must contain a
+\code{Regions} sheet mapping FAO country codes (\code{FCTY}) to IMPACT regions
+(\code{CTY}).}
 
-\item{year_min}{Integer. Earliest year to retain. Default `1995`.}
+\item{year_min}{Integer. Earliest year to retain. Default \code{1995}.}
 }
 \value{
-A data frame with columns `cty`, `item`, `year`, `unit`, `value`,
-  where `item` is one of `land`, `crop`, `past`, `natfor`, `plant`, `other`.
+A data frame with columns \code{cty}, \code{item}, \code{year}, \code{unit} and
+\code{value} (1000 ha), one row per country, item and year.
 }
 \description{
-Reads the FAOSTAT "Inputs: Land Use" bulk download, keeps the land-use
-items used for elasticity estimation, maps FAO countries to IMPACT
-regions via the `Regions` sheet of the IMPACT sets workbook, and
-aggregates to IMPACT country level.
+Reads the FAOSTAT "Inputs: Land Use" bulk download, keeps the items used
+for elasticity estimation, maps FAO countries to IMPACT regions, and sums
+to IMPACT country level. This is the starting point of the country-level
+pipeline.
+}
+\details{
+Only records reported in 1000 ha are kept, and FAOSTAT items are renamed
+to the pool names used throughout the package:
+\describe{
+\item{\code{land}}{Land area - the country total, not one of the pools.}
+\item{\code{crop}}{Cropland.}
+\item{\code{past}}{Permanent meadows and pastures.}
+\item{\code{natfor}}{Naturally regenerating forest.}
+\item{\code{plant}}{Planted Forest.}
+\item{\code{other}}{Other land.}
+}
+The FAO country code to IMPACT region mapping is read from the \code{Regions}
+sheet of \code{sets_xlsx} (columns \code{FCTY} and \code{CTY}), and FAO countries with no
+IMPACT region are dropped rather than pooled into a residual. Several FAO
+countries can map to one IMPACT region, in which case their areas are
+summed.
+}
+\examples{
+\dontrun{
+faoland <- luh2_load_faoland(
+    fao_land_csv = "data/FAOSTAT/Inputs_LandUse_E_All_Data_(Normalized).csv",
+    sets_xlsx    = "data/IMPACT/Sets.xlsx"
+)
+head(faoland)
+}
+}
+\seealso{
+Other country pipeline functions: 
+\code{\link{luh2_bii_coeff_cty}()},
+\code{\link{luh2_bii_coeff_cty_pixel}()},
+\code{\link{luh2_compute_gdppc}()},
+\code{\link{luh2_export_elasticities_gdx}()},
+\code{\link{luh2_fit_elasticities}()},
+\code{\link{luh2_landuse_elasticities}()},
+\code{\link{luh2_natfor_primary_share_cty}()},
+\code{\link{luh2_pa_area_cty}()},
+\code{\link{luh2_urban_area_cty}()}
 }
 \author{
 Abhijeet Mishra, Claude Code
 }
+\concept{country pipeline functions}

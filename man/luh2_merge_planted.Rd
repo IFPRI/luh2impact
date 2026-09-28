@@ -2,33 +2,84 @@
 % Please edit documentation in R/luh2_merge_planted.R
 \name{luh2_merge_planted}
 \alias{luh2_merge_planted}
-\title{Merge planted forest layer into LUH2 shares}
+\title{Merge a planted forest layer into the LUH2 shares}
 \usage{
 luh2_merge_planted(luarea, cellarea, planted_tif, fstnf, cty_shp)
 }
 \arguments{
-\item{luarea}{A `SpatRaster` of land use areas (km^2) returned inside the
-list from [luh2_extract_year()].}
+\item{luarea}{A \code{SpatRaster} of land use areas in km^2, the \code{luarea}
+element of the list returned by \code{\link[=luh2_extract_year]{luh2_extract_year()}}.}
 
-\item{cellarea}{A single-layer `SpatRaster` of cell areas in km^2 (also from
-[luh2_extract_year()]).}
+\item{cellarea}{A single-layer \code{SpatRaster} of cell areas in km^2, the
+\code{cellarea} element of the same list.}
 
-\item{planted_tif}{Path to the planted forest GeoTIFF (e.g. `sdpt_global.tif`).}
+\item{planted_tif}{Path to a planted forest GeoTIFF giving planted forest
+area in km^2 per cell on the LUH2 grid (e.g. an SDPT-derived
+\code{sdpt_global.tif}).}
 
-\item{fstnf}{Flag if a pixel is forested or not.}
+\item{fstnf}{A single-layer \code{SpatRaster} forest/non-forest flag (1 where
+the potential vegetation is forest), the \code{fstnf} element of the list
+returned by \code{\link[=luh2_extract_year]{luh2_extract_year()}}.}
 
-\item{cty_shp}{Path to the IMPACT regions shapefile. Must contain a `NEW_REGION`
-field used as the country identifier.}
+\item{cty_shp}{Path to the IMPACT regions shapefile. Must contain a
+\code{NEW_REGION} field used as the country identifier; only used here to
+identify South Africa for the exemption described above.}
 }
 \value{
-A `SpatRaster` of adjusted land use shares (one layer per pool,
-  including `planted_forest_share`).
+A \code{SpatRaster} of adjusted shares (0 to 1) with one layer per
+pool: \code{crop_share}, \code{natfor_share}, \code{range_share}, \code{urban_share},
+\code{other_share} and \code{planted_forest_share}. \code{\link[=luh2_build_pixels]{luh2_build_pixels()}} renames
+\code{range_share} to \code{past_share} and \code{planted_forest_share} to
+\code{plant_share}.
 }
 \description{
-Loads a planted forest raster (e.g. from SDPT), carves out area first from
-`other`, then from `natfor`, and caps any residual planted share at the
-remaining space after all LUH2 categories. Returns adjusted share rasters.
+Aggregates the LUH2 states into the pools used downstream, splits natural
+land into forest and non-forest, then carves the planted forest area out
+of the existing pools so that the shares still sum to at most 1. LUH2 has
+no planted forest class of its own, so the area has to be taken from
+somewhere rather than added on top.
+}
+\details{
+Pools are built from the LUH2 states as: \code{crop} = c3ann + c4ann + c3per +
+c4per + c3nfx; \code{natfor} = primf + secdf + primn + secdn; \code{range} = range +
+pastr; \code{urban} = urban; \code{other} = primn + secdf + secdn. \code{natfor} and
+\code{other} deliberately overlap at this point and are then separated with the
+LUH2 forest/non-forest flag: \code{natfor} is multiplied by \code{fstnf} and \code{other}
+by \code{1 - fstnf}. South Africa (\code{ZAF}) is hard-coded as an exception and
+keeps both pools unscaled; the reason for that exception is not recorded
+in the source.
+
+Planted forest is then carved out in a fixed order: first from \code{other},
+then whatever is left from \code{range}. Any residual planted share is capped
+at the space still free after all LUH2 pools, so it can be silently
+reduced where the grid is already full.
+}
+\examples{
+\dontrun{
+luh       <- luh2_load("data/LUH2/states.nc")
+extracted <- luh2_extract_year(luh, "data/LUH2/staticData_quarterdeg.nc", 2015)
+shares    <- luh2_merge_planted(
+    luarea      = extracted$luarea,
+    cellarea    = extracted$cellarea,
+    planted_tif = "data/SDPT/sdpt_global.tif",
+    fstnf       = extracted$fstnf,
+    cty_shp     = "data/IMPACT/impact_regions.shp"
+)
+}
+}
+\seealso{
+Other pixel pipeline functions: 
+\code{\link{luh2_build_pixels}()},
+\code{\link{luh2_crop_trend}()},
+\code{\link{luh2_export_gdx}()},
+\code{\link{luh2_extract_year}()},
+\code{\link{luh2_load}()},
+\code{\link{luh2_pool_trend}()},
+\code{\link{luh2_suitability}()},
+\code{\link{luh2gdx}()},
+\code{\link{wdpa_process}()}
 }
 \author{
 Abhijeet Mishra, Claude Code
 }
+\concept{pixel pipeline functions}

@@ -1,77 +1,82 @@
 #' Compute per-country BII coefficients per land pool from pixel imagery
 #'
-#' Reads the pixel-level `BII_COEFF(cty,fland)` table derived from Trong
-#' Nguyen's 2020 rasters, as an alternative to the literature-based
-#' [luh2_bii_coeff_cty()]. Unlike that function, every pool (`crop`,
-#' `urban`, `past`, `plant`, `natfor`, `other`) gets a country-specific
-#' value derived directly from imagery, not just `natfor`.
+#' Reads a pre-computed pixel-derived `BII_COEFF(cty,fland)` table, built
+#' from Nguyen's 2020 land use and biodiversity intactness rasters, as an
+#' alternative to the literature-based [luh2_bii_coeff_cty()]. Unlike that
+#' function, every pool (`crop`, `urban`, `past`, `plant`, `natfor`,
+#' `other`) gets a country-specific value taken from imagery, not just
+#' `natfor`.
 #'
 #' @details
-#' The default CSV is built from Nguyen's `Landuse_Fraction` rasters
-#' (0.02deg fractional coverage per class: agro/crop/past/prim/secd/urbn),
-#' which are pixel-for-pixel co-registered with his BII raster (verified
-#' identical size/pixel size/origin/extent), so each pool's coefficient is
-#' simply a fraction-weighted mean BII score. This superseded an earlier
-#' version built from the raw 500m High-Resolution Harmonized Land Use
-#' (HHLU) raster via a custom cross-resolution alignment: the two were
-#' cross-checked and agree to correlations of 0.9999+ on every pool (max
-#' absolute difference under 0.008), so the fraction-based version was kept
-#' as the faster, better-aligned production path. `crop`/`urban`/`past`/
-#' `plant` are direct fraction-weighted mean BII scores for the matching
-#' land-use class within each country.
+#' The default table is built from Nguyen's `Landuse_Fraction` rasters
+#' (0.02 degree fractional coverage per class: agro, crop, past, prim, secd,
+#' urbn), which are pixel-for-pixel co-registered with the BII raster
+#' (identical size, pixel size, origin and extent), so each pool's
+#' coefficient is a fraction-weighted mean BII score. It superseded an
+#' earlier table built from the raw 500 m High-Resolution Harmonized Land
+#' Use (HHLU) raster through a custom cross-resolution alignment; the two
+#' were cross-checked and agree to correlations above 0.9999 on every pool,
+#' with a maximum absolute difference under 0.008, so the fraction-based
+#' version was kept as the faster and better-aligned path. Both tables ship
+#' with the package and either can be passed to `pixel_csv`.
 #'
-#' `natfor`/`other` cannot be split from this pixel data alone - Nguyen's
-#' "primary"/"secondary vegetation" classes are organized by
-#' successional/management-intensity stage, not by cover type (his own
-#' methods paper, Table 2, defines "primary vegetation" as any
-#' low-disturbance land regardless of biome - forest, grassland, desert,
-#' tundra combined - and "secondary vegetation" mixes regenerating natural
-#' forest with commercial timber plantations), and no grouping of the raw
-#' HHLU classes correlated well with this package's existing
-#' FAOSTAT-derived natfor/other area split (best correlation tested across
-#' 6 groupings was ~0.35). Instead, the combined natural-land pixel score
-#' was split back into `natfor`/`other` assuming
-#' `other_coeff = 0.90 * natfor_coeff`, solved per country so the
-#' `LAND00`-area-weighted average of the two still matches the
-#' pixel-observed combined value. In countries where `other` area vastly
-#' exceeds `natfor` area (arid/desert countries: DZA, GRL, LBY, MLI, MRT,
-#' NER, TCD), this algebra would push `natfor` above the physical BII
-#' ceiling of 1.0; those 7 countries have `natfor` capped at 1.0 with
-#' `other` re-solved from the mass-balance equation alone.
+#' `natfor` and `other` cannot be separated from this pixel data alone:
+#' Nguyen's primary and secondary vegetation classes are organized by
+#' successional and management-intensity stage rather than by cover type
+#' (primary vegetation is any low-disturbance land, whether forest,
+#' grassland, desert or tundra, and secondary vegetation mixes regenerating
+#' natural forest with commercial timber plantations), and no grouping of
+#' the raw HHLU classes tracked this package's FAOSTAT-derived natfor/other
+#' area split well - the best of six groupings correlated at about 0.35.
+#' Instead, the combined natural-land score is split back into the two pools
+#' assuming `other_coeff = 0.90 * natfor_coeff`, solved per country so that
+#' the `LAND00`-area-weighted average of the two still reproduces the
+#' observed combined value. Where `other` area vastly exceeds `natfor` area
+#' (the arid countries DZA, GRL, LBY, MLI, MRT, NER and TCD), that algebra
+#' would push `natfor` above the physical ceiling of 1.0; those seven have
+#' `natfor` capped at 1.0 and `other` re-solved from the mass balance alone,
+#' which the `natfor_capped` column of the CSV flags.
 #'
-#' Per the same paper (Table 3), Nguyen's own fitted BII model only
-#' retained Primary vegetation, Cropland, and Urban land fractions as
-#' significant predictors (plus human-impact covariates: roads, population
-#' density, travel time, geographic distance) - pasture and agroforestry
-#' fractions did not survive stepwise variable selection as independent
-#' predictors. So `past`/`plant` here are real values read off the
-#' predicted BII surface at those pixel locations, but their variation is
-#' driven by neighborhood primary-vegetation/cropland/urban composition and
-#' human-footprint covariates rather than a dedicated pasture/agroforestry
-#' model effect - `crop`/`urban` rest on directly fitted model effects and
-#' are the most solid of the six pools.
+#' Two caveats on how far these numbers can be pushed. Nguyen's fitted BII
+#' model retained only primary vegetation, cropland and urban fractions as
+#' significant land use predictors, alongside human-impact covariates
+#' (roads, population density, travel time, geographic distance); pasture
+#' and agroforestry fractions did not survive variable selection. So `past`
+#' and `plant` here are real values read off the predicted BII surface at
+#' those locations, but their variation comes from the surrounding primary,
+#' cropland and urban composition and the human-footprint covariates rather
+#' than from a pasture or agroforestry effect of their own. `crop` and
+#' `urban` rest on directly fitted effects and are the most solid of the six
+#' pools. And a handful of countries have no pixels at all for `past` (one
+#' country) or `plant` (three); those rows are dropped rather than returned
+#' as `NA`, matching the way `LAND00` simply omits a pool a country does not
+#' have.
 #'
-#' See the `README.txt` shipped alongside the source CSVs under
-#' `inst/extdata` for the full pipeline (both the fraction-based production
-#' scripts and the original HHLU-based ones kept for reference) that
-#' produced them from the raw rasters plus this package's `LAND00`.
-#'
-#' A handful of countries have no pixels at all for `past` (1 country) or
-#' `plant` (3 countries) - those rows are dropped (`value` would otherwise
-#' be `NA`), matching how `LAND00` already omits a `fland` pool entirely
-#' for a country with none of it.
+#' @section CSV format:
+#' Both shipped tables have one row per IMPACT country, a `cty` column, a
+#' `bii_<pool>` column per pool, the `natfor` and `other` areas used in the
+#' mass-balance split, and the `natfor_capped` flag. The fraction-based
+#' table additionally carries `wsum_*` (summed class fractions) and the
+#' intermediate `bii_prim`, `bii_secd` and `bii_natural_combined` columns;
+#' the HHLU-based one carries `n_*` pixel counts instead. Only `cty` and the
+#' six `bii_<pool>` columns are read by this function. The scripts that
+#' build these tables from the raw rasters are not part of the package.
 #'
 #' @param pixel_csv Path to the pixel-derived BII coefficient CSV. Defaults
-#'   to the fraction-based copy shipped with the package
-#'   (`inst/extdata/pixel_bii_coeff_fraction_r090.csv`). Pass
-#'   `system.file("extdata", "pixel_bii_coeff_r090.csv", package =
-#'   "luh2impact")` to use the original HHLU-based version instead.
+#'   to the fraction-based table shipped with the package. Pass
+#'   `system.file("extdata", "pixel_bii_coeff_r090.csv", package = "luh2impact")`
+#'   to use the original HHLU-based one instead.
 #'
-#' @return A data frame with columns `cty`, `fland`, `value` (BII
-#'   coefficient, 0-1), one row per country per pool with data - same shape
-#'   as [luh2_bii_coeff_cty()]'s output, ready to pass as the `bii_coeff`
-#'   argument to [luh2_export_elasticities_gdx()].
+#' @return A data frame with columns `cty`, `fland` and `value` (BII
+#'   coefficient, 0 to 1), one row per country and pool with data - the same
+#'   shape as [luh2_bii_coeff_cty()]'s output, ready to pass as the
+#'   `bii_coeff` argument of [luh2_export_elasticities_gdx()].
+#' @seealso [luh2_bii_coeff_cty()] for the literature-based alternative.
+#' @family country pipeline functions
 #' @author Abhijeet Mishra, Claude Code
+#' @examples
+#' bii <- luh2_bii_coeff_cty_pixel()
+#' head(bii)
 #' @export
 luh2_bii_coeff_cty_pixel <- function(pixel_csv = system.file("extdata", "pixel_bii_coeff_fraction_r090.csv",
                                                               package = "luh2impact")) {

@@ -2,39 +2,91 @@
 % Please edit documentation in R/luh2_fit_elasticities.R
 \name{luh2_fit_elasticities}
 \alias{luh2_fit_elasticities}
-\title{Fit land-use elasticities to cropland and GDP per capita}
+\title{Fit land use elasticities to cropland and GDP per capita}
 \usage{
 luh2_fit_elasticities(faoland, gdppc, year_max = 2023, min_obs = 10)
 }
 \arguments{
-\item{faoland}{A data frame returned by [luh2_load_faoland()].}
+\item{faoland}{A data frame returned by \code{\link[=luh2_load_faoland]{luh2_load_faoland()}}.}
 
-\item{gdppc}{A data frame returned by [luh2_compute_gdppc()].}
+\item{gdppc}{A data frame returned by \code{\link[=luh2_compute_gdppc]{luh2_compute_gdppc()}}.}
 
-\item{year_max}{Integer. Latest year to include in the panel. Default `2023`.}
+\item{year_max}{Integer. Latest year to include in the panel.
+Default \code{2023}.}
 
-\item{min_obs}{Integer. Minimum number of complete observations required
-to fit a country's regression; below this the elasticity is flagged
-`"insufficient_obs"` and set to `0`. Default `10`.}
+\item{min_obs}{Integer. Minimum number of complete observations needed to
+fit a country's regression. Default \code{10}.}
 }
 \value{
-A list with:
+A list with two elements:
 \describe{
-  \item{results}{One row per country x land use, with `elast_crop`,
-    `elast_gdppc` (each clipped to `[-4, 4]` / `[-2, 2]`), standard errors,
-    p-values, `n_obs`, and a `flag` (`"ok"`, `"insufficient_obs"`,
-    `"model_failed"`, `"dropped_term"`).}
-  \item{wide_imputed}{The imputed wide panel (`cty`, `year`, `land`,
-    `crop`, `past`, `natfor`, `plant`, `other`, `gdppc`) used to fit the
-    regressions.}
+\item{\code{results}}{One row per country and land use, with \code{elast_crop}
+and \code{elast_gdppc} (clipped as above), their standard errors
+(\code{se_crop}, \code{se_gdppc}) and p-values (\code{pval_crop}, \code{pval_gdppc}),
+\code{n_obs}, and \code{flag}. Standard errors and p-values are \code{NA} where no
+model was fitted.}
+\item{\code{wide_imputed}}{The imputed panel the regressions were fitted to
+(\code{cty}, \code{year}, \code{land}, \code{crop}, \code{past}, \code{natfor}, \code{plant}, \code{other},
+\code{gdppc}), kept so the inputs can be inspected.}
 }
 }
 \description{
-Builds a per-country annual panel of land-use areas and GDP per capita,
-imputes missing years by linear interpolation, first-differences the logs,
-and fits a per-country OLS regression of each non-cropland land use's
-log-change on cropland and GDP-per-capita log-changes.
+Builds a per-country annual panel of land use areas and GDP per capita,
+fills interior gaps by linear interpolation, first-differences the logs,
+and fits one OLS regression per country and per non-cropland pool of that
+pool's log change on the log changes in cropland and GDP per capita.
+}
+\details{
+The fitted model, for each country and each of \code{past}, \code{natfor}, \code{other}
+and \code{plant}, is
+\code{dln_use ~ dln_crop + dln_gdppc},
+where \code{dln_x} is the year-on-year change in \code{log(x)}. The coefficients are
+therefore elasticities of that pool's area with respect to cropland area
+and income. They are descriptive associations within a country's own
+history, estimated without controls or instruments, and should not be
+read as causal effects.
+
+Data handling worth knowing about: years missing inside a country's range
+are linearly interpolated (leading and trailing gaps are left alone);
+non-positive areas become \code{NA} before the logs are taken; only years
+present in both the FAOSTAT and GDP per capita inputs are used. Estimates
+are clipped to \verb{[-4, 4]} for cropland and \verb{[-2, 2]} for GDP per capita,
+which bounds the small-sample tails rather than describing the data.
+
+Every country and pool appears in the output, including those that could
+not be fitted, distinguished by \code{flag}:
+\describe{
+\item{\code{ok}}{Fitted, both terms present.}
+\item{\code{insufficient_obs}}{Fewer than \code{min_obs} complete observations;
+both elasticities set to 0.}
+\item{\code{model_failed}}{\code{\link[stats:lm]{stats::lm()}} errored; both elasticities set
+to 0.}
+\item{\code{dropped_term}}{Fitted, but a term was dropped (collinearity),
+and the missing elasticity is reported as 0.}
+}
+\code{\link[=luh2_export_elasticities_gdx]{luh2_export_elasticities_gdx()}} writes all rows as \verb{LANDELAS_RAW_*} but
+restricts \code{LANDELAS}, the parameter the model actually solves with, to
+\code{ok} rows.
+}
+\examples{
+\dontrun{
+fit <- luh2_fit_elasticities(faoland, gdppc)
+table(fit$results$flag)
+}
+}
+\seealso{
+Other country pipeline functions: 
+\code{\link{luh2_bii_coeff_cty}()},
+\code{\link{luh2_bii_coeff_cty_pixel}()},
+\code{\link{luh2_compute_gdppc}()},
+\code{\link{luh2_export_elasticities_gdx}()},
+\code{\link{luh2_landuse_elasticities}()},
+\code{\link{luh2_load_faoland}()},
+\code{\link{luh2_natfor_primary_share_cty}()},
+\code{\link{luh2_pa_area_cty}()},
+\code{\link{luh2_urban_area_cty}()}
 }
 \author{
 Abhijeet Mishra, Claude Code
 }
+\concept{country pipeline functions}

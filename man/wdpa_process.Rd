@@ -14,42 +14,103 @@ wdpa_process(
 )
 }
 \arguments{
-\item{gdb_path}{Path to the WDPA geodatabase (`.gdb` folder).}
+\item{gdb_path}{Path to the WDPA geodatabase (\code{.gdb} folder).}
 
-\item{static_nc}{A `SpatRaster` used to match resolution, extent, and
-CRS - use static_quarterdeg.nc from LUh2.}
+\item{static_nc}{Path to the LUH2 \code{staticData_quarterdeg.nc} file, used
+for its \code{ccode} layer to match resolution, extent and CRS and to
+restrict the output to land.}
 
-\item{output_tif}{Path to write the output GeoTIFF (pixel output only).}
+\item{output_tif}{Path to write the output GeoTIFF. Required when
+\code{output = "pixel"}, ignored otherwise.}
 
-\item{year}{Integer. Only PAs designated by this year (`STATUS_YR <= year`)
-are included. Default is 2021.}
+\item{year}{Integer. Only PAs designated by this year
+(\code{STATUS_YR <= year}) are included. Default \code{2021}.}
 
-\item{output}{Character. Either `"pixel"` (default) for a per-pixel PA area
-raster, or `"cty"` for a country-level summary data frame.}
+\item{output}{Character. Either \code{"pixel"} (default) for a per-pixel PA
+area raster, or \code{"cty"} for a country-level summary data frame.}
 
 \item{cty_shp}{Path to the IMPACT regions shapefile. Required when
-`output = "cty"`.}
+\code{output = "cty"}.}
 }
 \value{
-If `output = "pixel"`: a single-layer `SpatRaster` of PA area in
-  km^2 per pixel, also written to `output_tif`.
-  If `output = "cty"`: a data frame with columns `cty` and `pa_area_km2`.
+If \code{output = "pixel"}, a single-layer \code{SpatRaster} of PA area in
+km^2 per pixel, also written to \code{output_tif}. If \code{output = "cty"}, a
+data frame with columns \code{cty} and \code{pa_area_km2}. Note the units: the
+country-level pipeline expects 1000 ha, so this is converted before it
+reaches \code{LANDPA00} (see \code{\link[=luh2_landuse_elasticities]{luh2_landuse_elasticities()}}), while
+\code{\link[=luh2_pa_area_cty]{luh2_pa_area_cty()}} returns 1000 ha directly.
 }
 \description{
-Loads the WDPA geodatabase, filters to ecologically meaningful IUCN
-categories and designated status, and either computes protected area
-coverage in km^2 per LUH2 pixel, or aggregates to IMPACT country totals.
+Loads the WDPA geodatabase, filters it to the ecologically meaningful IUCN
+categories and to designated terrestrial sites, and returns protected area
+either as km^2 per LUH2 pixel or as IMPACT country totals.
 }
 \details{
-IUCN categories retained (all except III):
+Area is computed by intersecting the PA polygons with the grid cell
+polygons and summing the intersection areas, rather than by rasterizing
+with \code{touches = TRUE}: at 0.25 degree a cell covers roughly 700 km^2, so
+presence/absence rasterization would let a small reserve fill an entire
+cell. Per-cell area is then capped at the cell's own area.
+
+Records are kept when the IUCN category is one of Ia, Ib, II, IV, V or VI,
+the realm is terrestrial or coastal, the status is Designated, Inscribed,
+Established or Adopted, and \code{STATUS_YR} is positive and no later than
+\code{year}:
 \itemize{
-  \item Ia - Strict Nature Reserve
-  \item Ib - Wilderness Area
-  \item II - National Park
-  \item IV - Habitat/Species Management Area
-  \item V  - Protected Landscape/Seascape
-  \item VI - Protected Area with Sustainable Use
+\item Ia - Strict Nature Reserve
+\item Ib - Wilderness Area
+\item II - National Park
+\item IV - Habitat/Species Management Area
+\item V  - Protected Landscape/Seascape
+\item VI - Protected Area with Sustainable Use
 }
-Category III (Natural Monument) is excluded as features are too small
-for 0.25 degree resolution.
+Category III (Natural Monument) is excluded because those features are too
+small to resolve at 0.25 degree.
 }
+\section{Known limitations}{
+
+The polygon intersection is done in eighteen latitude bands and each band
+is cached as a GeoTIFF in a \strong{hard-coded} directory,
+\verb{C:/Local/Work/IFPRI/Landuse/WDPA/Processed Polygons}. The function will
+fail on a machine where that path does not exist, a band is skipped
+whenever its file is already there, and the final raster merges every
+\code{.tif} in that directory. Change \code{year} or the WDPA release and the cached
+bands must be deleted by hand, or the stale ones will be merged in. The
+WDPA layer name is likewise hard-coded (\code{WDPA_poly_Jul2026}) and has to be
+edited in the source for a different release.
+
+With \code{output = "cty"}, only pixels inside the IMPACT regions shapefile are
+counted, so protected area in territories outside that coverage is
+dropped rather than reassigned. Country totals from this function are
+therefore lower than published global protected area figures.
+}
+
+\examples{
+\dontrun{
+pa <- wdpa_process(
+    gdb_path   = "data/WDPA/WDPA_Jul2026_Public.gdb",
+    static_nc  = "data/LUH2/staticData_quarterdeg.nc",
+    output_tif = "data/WDPA/pa_area_km2.tif",
+    year       = 2021
+)
+}
+}
+\seealso{
+\code{\link[=luh2_pa_area_cty]{luh2_pa_area_cty()}} to aggregate an existing PA raster to
+countries without redoing the intersection.
+
+Other pixel pipeline functions: 
+\code{\link{luh2_build_pixels}()},
+\code{\link{luh2_crop_trend}()},
+\code{\link{luh2_export_gdx}()},
+\code{\link{luh2_extract_year}()},
+\code{\link{luh2_load}()},
+\code{\link{luh2_merge_planted}()},
+\code{\link{luh2_pool_trend}()},
+\code{\link{luh2_suitability}()},
+\code{\link{luh2gdx}()}
+}
+\author{
+Abhijeet Mishra, Claude Code
+}
+\concept{pixel pipeline functions}

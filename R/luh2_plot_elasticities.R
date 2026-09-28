@@ -1,21 +1,33 @@
-#' Plot land-use elasticity distributions
+#' Plot land use elasticity distributions
 #'
-#' Visualizes the country-level elasticities returned by
-#' [luh2_fit_elasticities()]: a boxplot of elasticities by driver and land
-#' use with outlier countries labelled, and a histogram of the same.
+#' Visualises the country-level elasticities from [luh2_fit_elasticities()]:
+#' a boxplot by driver and land use with the outlying countries labelled,
+#' and a histogram of the same values.
+#'
+#' @details
+#' Only `ok`-flagged rows are plotted, and zero and missing elasticities are
+#' excluded, so the figures show the fitted distribution rather than the
+#' zeros that stand in for countries that could not be fitted. Outliers are
+#' labelled by country code using the usual 1.5 IQR rule, computed within
+#' each land use and driver.
 #'
 #' @param results The `results` data frame from [luh2_fit_elasticities()].
-#' @param region_map_xlsx Optional path to a region-mapping workbook with
-#'   columns `cty` and `region`, used to restrict the plot to a single
-#'   region (e.g. the world aggregate). If `NULL` (default), all countries
-#'   in `results` are plotted.
-#' @param region Character. Region to filter to when `region_map_xlsx` is
+#' @param region_map_xlsx Optional path to a region mapping workbook with
+#'   columns `cty` and `region`, used to restrict the plot to one region.
+#'   If `NULL` (default), every country in `results` is plotted.
+#' @param region Character. Region to keep when `region_map_xlsx` is
 #'   supplied. Default `"WLD"`.
-#' @param output_dir Optional directory to save `elas_box.png` and
-#'   `elas_hist.png`. If `NULL` (default), plots are not written to disk.
+#' @param output_dir Optional directory in which to save `elas_box.png` and
+#'   `elas_hist.png`. If `NULL` (default), nothing is written to disk.
 #'
-#' @return A list with `box` and `hist` `ggplot` objects, invisibly.
+#' @return Invisibly, a list with the `box` and `hist` `ggplot` objects.
+#' @family output functions
 #' @author Abhijeet Mishra, Claude Code
+#' @examples
+#' \dontrun{
+#' fit <- luh2_fit_elasticities(faoland, gdppc)
+#' luh2_plot_elasticities(fit$results, output_dir = "outputs/plots")
+#' }
 #' @export
 luh2_plot_elasticities <- function(results, region_map_xlsx = NULL, region = "WLD", output_dir = NULL) {
     vis <- results

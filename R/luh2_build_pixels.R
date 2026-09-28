@@ -1,12 +1,36 @@
 # nolint start: object_usage_linter
-#' Build pixel-level data frame with weights
+#' Build the pixel-level data frame with weights
 #'
-#' Rasterizes the IMPACT country shapefile to match the shares grid, merges
-#' all raster data into a pixel-level data frame, computes land pool areas,
-#' available land, and spatial weights for each pool.
+#' Rasterizes the IMPACT regions shapefile onto the LUH2 grid, merges every
+#' raster input into one pixel-level data frame, rebalances the pixel areas
+#' so they add up to the IMPACT country totals, and computes the spatial
+#' weights LUMEN uses to place land use change within a country. This is the
+#' step that produces everything [luh2_export_gdx()] writes.
+#'
+#' @details
+#' Pixel areas are reconciled with the IMPACT control totals by iterative
+#' proportional fitting: up to 20 passes that distribute each country's gap
+#' for a pool across its pixels in proportion to the pool's current pixel
+#' area, cap each pixel at its available land, and rescale when the pools
+#' together overshoot. The loop stops early once the largest country level
+#' absolute gap falls below 1000 ha, and progress is printed for each pass.
+#' The control totals are taken from `landx0` for 2021, which is hard-coded.
+#'
+#' Two other fixed choices are worth knowing about. Pixels are assigned to
+#' countries with `touches = TRUE`, so border pixels go to a country instead
+#' of dropping out as `NA`, and South Sudan (`SSD`) is removed because it is
+#' not an IMPACT region. Protected area per pixel is capped at 90 percent of
+#' available land, since WDPA polygon edges can otherwise report more
+#' protected area than a 0.25 degree cell contains.
+#'
+#' Weights are area times the relevant historical trend times suitability,
+#' normalised to sum to 1 within each country, separately for expansion and
+#' contraction of crop, natural forest and other land. Pasture is weighted by
+#' area and suitability only, and planted forest by area and the mean planted
+#' area of neighbouring cells, because neither has a trend layer.
 #'
 #' @param luh A `SpatRaster` of historical land use shares returned by
-#'  [luh2_load()].
+#'   [luh2_load()], used here to derive the suitability index.
 #' @param shares A `SpatRaster` of adjusted land use shares returned by
 #'   [luh2_merge_planted()].
 #' @param crop_trend A single-layer `SpatRaster` of crop slope returned by
@@ -17,16 +41,37 @@
 #'   returned by [luh2_pool_trend()].
 #' @param cellarea A single-layer `SpatRaster` of cell areas in km^2.
 #' @param icwtr A single-layer `SpatRaster` of ice/water fraction.
-#' @param cty_shp Path to the IMPACT regions shapefile. Must contain a `NEW_REGION`
-#'   field used as the country identifier.
-#' @param landx0 A data frame of IMPACT land use results with columns
-#'   `cty`, `fland`, `yrs`, `value`.
+#' @param cty_shp Path to the IMPACT regions shapefile. Must contain a
+#'   `NEW_REGION` field used as the country identifier.
+#' @param landx0 A data frame of IMPACT land use results with columns `cty`,
+#'   `fland`, `yrs`, `value` (1000 ha), e.g. `LANDX0` read from an IMPACT
+#'   solution GDX. Must contain the year 2021.
+#' @param pa_tif Path to a WDPA protected area raster (km^2 per pixel) on the
+#'   LUH2 grid, as produced by [wdpa_process()]. If `NULL` (default),
+#'   `pa_area` is set to 0 for every pixel.
 #'
-#' @param pa_tif Path to the WDPA protected area raster (km^2 per pixel)
-#'   produced by [wdpa_process()]. If `NULL`, PA area is not included.
-#'
-#' @return A data frame with one row per pixel containing areas, shares,
-#'   weights, country assignments, and protected area coverage.
+#' @return A data frame with one row per land pixel and a unique `pid`,
+#'   containing:
+#' \describe{
+#'   \item{`pid`, `cty`, `x`, `y`}{Pixel identifier, IMPACT country, and cell
+#'     centre coordinates.}
+#'   \item{`carea_km2`, `carea_kha`, `icwtr`, `land_frac`, `avail_kha`}{Cell
+#'     area, ice/water fraction, and land available for allocation
+#'     (`carea_kha * land_frac` less urban), in 1000 ha unless named km2.}
+#'   \item{`crop_area`, `natfor_area`, `past_area`, `other_area`,
+#'     `plant_area`, `urban_area`}{Rebalanced pool areas in 1000 ha.}
+#'   \item{`*_share`, `sharetotal`}{The same pools as shares of cell area,
+#'     recomputed after rebalancing.}
+#'   \item{`pa_area`}{Protected area in 1000 ha, capped as described above.}
+#'   \item{`crop_slope`, `natfor_slope`, `other_slope`, `plant_prox`}{Trend
+#'     and proximity inputs to the weights, with `NA` set to 0.}
+#'   \item{`suit_crop`, `suit_natfor`, `suit_past`, `suit_other`}{Suitability
+#'     index from [luh2_suitability()].}
+#'   \item{`w_crop_exp`, `w_crop_con`, `w_natfor_loss`, `w_natfor_gain`,
+#'     `w_other_loss`, `w_other_gain`, `w_past`, `w_plant`}{Allocation
+#'     weights, each summing to 1 within a country.}
+#' }
+#' @family pixel pipeline functions
 #' @author Abhijeet Mishra, Claude Code
 #' @importFrom dplyr summarise left_join mutate select group_by
 #' @importFrom tidyr pivot_wider
