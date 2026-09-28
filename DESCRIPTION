@@ -1,7 +1,7 @@
 Package: luh2impact
 Type: Package
 Title: Process LUH2 Land Use Data for IMPACT Model Integration
-Version: 3.1.1
+Version: 3.2.0
 Authors@R: c(
     person(
       "Abhijeet", "Mishra",
@@ -12,15 +12,26 @@ Authors@R: c(
       "Claude",
       role = "aut",
       comment = "Anthropic AI assistant"
+    ),
+    person(
+      "International Food Policy Research Institute",
+      role = "cph"
     )
   )
-Description: Tools for processing LUH2 land use data, computing spatial weights,
-    and generating GDX inputs for the LUMEN land use optimization model driven
-    by IMPACT scenario outputs.
+Description: Tools for preparing land use inputs for the IMPACT model and its
+    LUMEN land use downscaler. Two pipelines are provided: a pixel-level one
+    that turns LUH2 land use states, planted forest, and protected area
+    rasters into gridded baseline areas, spatial weights, and a GDX file for
+    LUMEN; and a country-level one that fits FAOSTAT land use elasticities
+    against cropland and GDP per capita and exports baseline areas, protected
+    area floors, and biodiversity intactness coefficients as IMPACT model
+    parameters. Plotting helpers are included for the model outputs.
 License: CC BY 4.0
 Encoding: UTF-8
-LazyData: true
-RoxygenNote: 7.3.2
+URL: https://github.com/IFPRI/luh2impact
+BugReports: https://github.com/IFPRI/luh2impact/issues
+Depends:
+    R (>= 4.1)
 Imports:
     terra (>= 1.9.1),
     dplyr (>= 1.1.4),
@@ -33,8 +44,12 @@ Imports:
     openxlsx2 (>= 1.9),
     ggrepel (>= 0.9.6),
     ggpubr (>= 0.6.0),
-    grDevices
+    grDevices,
+    stats,
+    utils
 Suggests:
     gamstransfer
 Remotes:
     IFPRI/DOORMAT
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.2
