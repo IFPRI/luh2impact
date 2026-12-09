@@ -41,6 +41,7 @@ Other pixel pipeline functions:
 \code{\link{luh2_build_pixels}()},
 \code{\link{luh2_export_gdx}()},
 \code{\link{luh2_extract_year}()},
+\code{\link{luh2_harmonize_totals}()},
 \code{\link{luh2_load}()},
 \code{\link{luh2_merge_planted}()},
 \code{\link{luh2_pool_trend}()},

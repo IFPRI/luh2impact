@@ -105,7 +105,9 @@ Default \code{NULL}.}
 }
 \value{
 Invisibly, a list with \code{results} (the elasticity estimates from
-\code{\link[=luh2_fit_elasticities]{luh2_fit_elasticities()}}) and \code{output_gdx} (the path written).
+\code{\link[=luh2_fit_elasticities]{luh2_fit_elasticities()}}), \code{shares} (the displacement shares from
+\code{\link[=luh2_fit_land_shares]{luh2_fit_land_shares()}}, written as \code{LANDSHARE} and \code{LANDGDP}) and
+\code{output_gdx} (the path written).
 }
 \description{
 Convenience wrapper that loads FAOSTAT land use and GDP per capita data,
@@ -164,6 +166,7 @@ Other country pipeline functions:
 \code{\link{luh2_compute_gdppc}()},
 \code{\link{luh2_export_elasticities_gdx}()},
 \code{\link{luh2_fit_elasticities}()},
+\code{\link{luh2_fit_land_shares}()},
 \code{\link{luh2_load_faoland}()},
 \code{\link{luh2_natfor_primary_share_cty}()},
 \code{\link{luh2_pa_area_cty}()},

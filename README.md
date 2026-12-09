@@ -118,7 +118,10 @@ The elasticity core (`luh2_load_faoland()` → `luh2_compute_gdppc()` →
 urban land and protected area are added only when their inputs are supplied.
 BII coefficients are always written, either blended from FAOSTAT primary
 forest shares (`luh2_bii_coeff_cty()`) or read from the pixel-derived tables
-shipped with the package (`luh2_bii_coeff_cty_pixel()`).
+shipped with the package (`luh2_bii_coeff_cty_pixel()`), which are built
+from the 2020 BII and land-use fraction rasters of Nguyen, Vackarova and
+Weinzettel (2025, Scientific Data 12:1613,
+<https://doi.org/10.1038/s41597-025-05901-0>).
 
 The fitted model, per country and per non-cropland pool, is
 

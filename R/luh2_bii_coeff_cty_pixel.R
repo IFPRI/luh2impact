@@ -1,14 +1,16 @@
 #' Compute per-country BII coefficients per land pool from pixel imagery
 #'
 #' Reads a pre-computed pixel-derived `BII_COEFF(cty,fland)` table, built
-#' from Nguyen's 2020 land use and biodiversity intactness rasters, as an
+#' from the 2020 land use and biodiversity intactness rasters of Nguyen et
+#' al. (2025), as an
 #' alternative to the literature-based [luh2_bii_coeff_cty()]. Unlike that
 #' function, every pool (`crop`, `urban`, `past`, `plant`, `natfor`,
 #' `other`) gets a country-specific value taken from imagery, not just
 #' `natfor`.
 #'
 #' @details
-#' The default table is built from Nguyen's `Landuse_Fraction` rasters
+#' The default table is built from the `Landuse_Fraction` rasters of Nguyen et
+#' al. (2025)
 #' (0.02 degree fractional coverage per class: agro, crop, past, prim, secd,
 #' urbn), which are pixel-for-pixel co-registered with the BII raster
 #' (identical size, pixel size, origin and extent), so each pool's
@@ -21,7 +23,7 @@
 #' with the package and either can be passed to `pixel_csv`.
 #'
 #' `natfor` and `other` cannot be separated from this pixel data alone:
-#' Nguyen's primary and secondary vegetation classes are organized by
+#' the primary and secondary vegetation classes of Nguyen et al. are organized by
 #' successional and management-intensity stage rather than by cover type
 #' (primary vegetation is any low-disturbance land, whether forest,
 #' grassland, desert or tundra, and secondary vegetation mixes regenerating
@@ -37,8 +39,8 @@
 #' `natfor` capped at 1.0 and `other` re-solved from the mass balance alone,
 #' which the `natfor_capped` column of the CSV flags.
 #'
-#' Two caveats on how far these numbers can be pushed. Nguyen's fitted BII
-#' model retained only primary vegetation, cropland and urban fractions as
+#' Two caveats on how far these numbers can be pushed. The fitted BII
+#' model of Nguyen et al. retained only primary vegetation, cropland and urban fractions as
 #' significant land use predictors, alongside human-impact covariates
 #' (roads, population density, travel time, geographic distance); pasture
 #' and agroforestry fractions did not survive variable selection. So `past`
@@ -61,6 +63,17 @@
 #' the HHLU-based one carries `n_*` pixel counts instead. Only `cty` and the
 #' six `bii_<pool>` columns are read by this function. The scripts that
 #' build these tables from the raw rasters are not part of the package.
+#'
+#' @references
+#' Nguyen, C. T., Vackarova, D. and Weinzettel, J. (2025). Consistent global
+#' dataset on biodiversity intactness footprint of agricultural production
+#' from 2000 to 2020. Scientific Data 12, 1613.
+#' \doi{10.1038/s41597-025-05901-0}
+#'
+#' Nguyen, C. T., Vackarova, D. and Weinzettel, J. (2025). Consistent global
+#' datasets on land use, biodiversity intactness index, and biodiversity
+#' intactness footprint of agricultural production from 2000 to 2020.
+#' Figshare. \doi{10.6084/m9.figshare.28303442}
 #'
 #' @param pixel_csv Path to the pixel-derived BII coefficient CSV. Defaults
 #'   to the fraction-based table shipped with the package. Pass

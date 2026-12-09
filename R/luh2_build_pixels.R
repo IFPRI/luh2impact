@@ -8,13 +8,32 @@
 #' step that produces everything [luh2_export_gdx()] writes.
 #'
 #' @details
-#' Pixel areas are reconciled with the IMPACT control totals by iterative
-#' proportional fitting: up to 20 passes that distribute each country's gap
+#' The IMPACT control totals are first harmonized with the pixels by
+#' [luh2_harmonize_totals()], which shifts IMPACT's `other` land so that each
+#' country's pools add up to its available pixel land. Without that step the
+#' fitting below cannot close the gap wherever IMPACT reports more land than
+#' the pixels hold.
+#'
+#' Pixel areas are then reconciled with the harmonized totals by iterative
+#' proportional fitting: up to 100 passes that distribute each country's gap
 #' for a pool across its pixels in proportion to the pool's current pixel
 #' area, cap each pixel at its available land, and rescale when the pools
-#' together overshoot. The loop stops early once the largest country level
-#' absolute gap falls below 1000 ha, and progress is printed for each pass.
-#' The control totals are taken from `landx0` for 2021, which is hard-coded.
+#' together overshoot. Each pass then runs a fill step: land left free in a
+#' pixel (for instance where LUH2 forest exceeds FAO forest and the forest
+#' pool shrinks) is handed to the pools still short of their country total,
+#' split within the pixel in proportion to each pool's deficit times its
+#' suitability index (plus 0.01, so land unsuitable for every short pool is
+#' still filled), and capped so no country receives more of a pool than it
+#' is short of. Planted forest uses the natural forest suitability. Without
+#' this step land could only move into pools already present in a pixel.
+#' Suitability is therefore computed before the IPF. The loop stops early
+#' once the largest country level absolute gap falls below 1000 ha, or once
+#' the total gap improves by less than 1 ha in a pass (countries where IMPACT
+#' reports more land than the pixels hold can never close), and progress is
+#' printed for each pass.
+#' A warning lists any countries still above that tolerance after the last
+#' pass. The control totals are taken from `landx0` for 2021, which is
+#' hard-coded.
 #'
 #' Two other fixed choices are worth knowing about. Pixels are assigned to
 #' countries with `touches = TRUE`, so border pixels go to a country instead
@@ -71,6 +90,9 @@
 #'     `w_other_loss`, `w_other_gain`, `w_past`, `w_plant`}{Allocation
 #'     weights, each summing to 1 within a country.}
 #' }
+#' The harmonized IMPACT totals returned by [luh2_harmonize_totals()] are
+#' attached as the attribute `"landx0"`; pass them to [luh2_export_gdx()] so
+#' that LUMEN's control totals match the pixels.
 #' @family pixel pipeline functions
 #' @author Abhijeet Mishra, Claude Code
 #' @importFrom dplyr summarise left_join mutate select group_by
@@ -131,11 +153,66 @@ luh2_build_pixels <- function(luh, shares, crop_trend, natfor_trend, other_trend
         df$pa_area <- 0
     }
 
+    # Generate suitability numbers (needed by the IPF fill step below)
+
+    suit <- luh2_suitability(luh = luh)
+
+    df$suit_crop   <- terra::extract(suit[["suit_crop"]],   pts)[, 2]
+    df$suit_natfor <- terra::extract(suit[["suit_natfor"]], pts)[, 2]
+    df$suit_past   <- terra::extract(suit[["suit_past"]],   pts)[, 2]
+    df$suit_other  <- terra::extract(suit[["suit_other"]],  pts)[, 2]
+
+    df[, c("suit_crop","suit_natfor","suit_past","suit_other")] <-
+        lapply(df[, c("suit_crop","suit_natfor","suit_past","suit_other")],
+               function(x) ifelse(is.na(x), 0, x))
+
     ##########################
 
+    # Harmonize IMPACT totals with available pixel land so the IPF below can
+    # close: the gap (water, urban, border cells) goes into IMPACT's other land
+    avail_cty <- df %>%
+        group_by(cty) %>%
+        summarise(avail_kha = sum(avail_kha, na.rm = TRUE))
+    landx0 <- luh2_harmonize_totals(landx0, avail_cty, pool = "other", year = 2021)
+
+    # A pool missing from IMPACT means zero, not NA, which would otherwise
+    # propagate through the IPF and wipe out every pixel in the country
+    landx0_2021 <- landx0 %>%
+        filter(yrs == 2021) %>%
+        mutate(yrs = NULL) %>%
+        pivot_wider(names_from = fland, values_from = value, values_fill = 0)
+
+    # Pixel share of the country's pool total. Where the country has none of
+    # the pool in its pixels the share is 0 rather than 0/0 = NaN, so the pool
+    # stays empty and the gap is reported after the IPF instead of zeroing
+    # the whole country
+    pool_share <- function(x) if (sum(x) > 0) x / sum(x) else 0 * x
+
+    # Absolute gap to the 2021 IMPACT totals per country, summed over pools
+    ipf_gap <- function(df) {
+        df %>%
+            group_by(cty) %>%
+            summarise(across(c(crop_area, natfor_area, past_area, other_area, plant_area),
+                             sum, .names = "{.col}_tot")) %>%
+            left_join(landx0_2021, by = "cty") %>%
+            mutate(diff = abs(crop_area_tot - crop) + abs(natfor_area_tot - natfor) +
+                       abs(past_area_tot - past)  + abs(other_area_tot - other) +
+                       abs(plant_area_tot - plant)) %>%
+            select(cty, diff)
+    }
+
+    # Fill step setup. Planted forest has no suitability layer and borrows the
+    # natural forest one. suit_eps lets land in pixels unsuitable for every
+    # short pool still be filled, split by deficit alone
+    fill_pools <- c("crop", "natfor", "past", "other", "plant")
+    fill_area  <- paste0(fill_pools, "_area")
+    fill_suit  <- c("suit_crop", "suit_natfor", "suit_past", "suit_other", "suit_natfor")
+    suit_eps   <- 0.01
+
     # IPF adjustment (itrerative proportional fitting)
-    n_iter <- 20
+    n_iter <- 100
     tol <- 1
+    prev_sum <- Inf
     for (i in 1:n_iter) {
 
         cty_totals <- df %>%
@@ -149,11 +226,7 @@ luh2_build_pixels <- function(luh, shares, crop_trend, natfor_trend, other_trend
             )
 
         deltas <- cty_totals %>%
-            left_join(landx0 %>%
-                          filter(yrs == 2021) %>%
-                          mutate(yrs = NULL) %>%
-                          pivot_wider(names_from = fland, values_from = value) %>%
-                          mutate(cty = as.character(cty)), by = "cty") %>%
+            left_join(landx0_2021, by = "cty") %>%
             mutate(
                 d_crop   = crop   - crop_tot,
                 d_natfor = natfor - natfor_tot,
@@ -161,17 +234,19 @@ luh2_build_pixels <- function(luh, shares, crop_trend, natfor_trend, other_trend
                 d_other  = other  - other_tot,
                 d_plant  = plant  - plant_tot
             ) %>%
+            # countries without IMPACT totals are left as they are
+            mutate(across(starts_with("d_"), ~ dplyr::coalesce(.x, 0))) %>%
             select(cty, starts_with("d_"))
 
         df <- df %>%
             left_join(deltas, by = "cty") %>%
             group_by(cty) %>%
             mutate(
-                crop_area   = pmin(crop_area   + (crop_area   / sum(crop_area))   * d_crop,   avail_kha),
-                natfor_area = pmin(natfor_area + (natfor_area / sum(natfor_area)) * d_natfor, avail_kha),
-                past_area   = pmin(past_area   + (past_area   / sum(past_area))   * d_past,   avail_kha),
-                other_area  = pmin(other_area  + (other_area  / sum(other_area))  * d_other,  avail_kha),
-                plant_area  = pmin(plant_area  + (plant_area  / sum(plant_area))  * d_plant,  avail_kha)
+                crop_area   = pmin(crop_area   + pool_share(crop_area)   * d_crop,   avail_kha),
+                natfor_area = pmin(natfor_area + pool_share(natfor_area) * d_natfor, avail_kha),
+                past_area   = pmin(past_area   + pool_share(past_area)   * d_past,   avail_kha),
+                other_area  = pmin(other_area  + pool_share(other_area)  * d_other,  avail_kha),
+                plant_area  = pmin(plant_area  + pool_share(plant_area)  * d_plant,  avail_kha)
             ) %>%
             ungroup() %>%
             select(-starts_with("d_"))
@@ -188,20 +263,49 @@ luh2_build_pixels <- function(luh, shares, crop_trend, natfor_trend, other_trend
             ) %>%
             select(-pool_total, -scale_down)
 
-        # convergence check
-        max_diff <- df %>%
-            group_by(cty) %>%
-            summarise(across(ends_with("_area"), sum, .names = "{.col}_tot")) %>%
-            left_join(landx0 %>%
-                          pivot_wider(names_from = fland, values_from = value) %>%
-                          mutate(cty = as.character(cty)), by = "cty") %>%
-            mutate(diff = abs(crop_area_tot - crop) + abs(natfor_area_tot - natfor) +
-                       abs(past_area_tot - past)  + abs(other_area_tot - other) +
-                       abs(plant_area_tot - plant)) %>%
-            pull(diff) %>% max(na.rm = TRUE)
+        # Fill step: the proportional step above can only grow a pool where
+        # it already exists, so land freed by a shrinking pool (e.g. LUH2
+        # forest above FAO forest) would stay unassigned. Hand each pixel's
+        # free land to the pools still short in its country, split within the
+        # pixel by deficit x suitability, and never give a country more of a
+        # pool than it is short of
+        tot   <- rowsum(as.matrix(df[, fill_area]), as.character(df$cty))
+        targ  <- as.matrix(landx0_2021[match(rownames(tot), landx0_2021$cty), fill_pools])
+        targ[is.na(targ)] <- tot[is.na(targ)]   # no IMPACT totals: no deficit
+        short <- pmax(targ - tot, 0)
+        row   <- match(as.character(df$cty), rownames(tot))
+        w     <- short[row, , drop = FALSE] * (as.matrix(as.data.frame(df)[, fill_suit]) + suit_eps)
+        free  <- pmax(df$avail_kha - rowSums(df[, fill_area]), 0)
+        wsum  <- rowSums(w)
+        fill  <- w * ifelse(wsum > 0, free / wsum, 0)
+        given <- rowsum(fill, as.character(df$cty))
+        cap   <- ifelse(given > short, short / given, 1)
+        fill  <- fill * cap[row, , drop = FALSE]
+        for (j in seq_along(fill_area)) {
+            df[[fill_area[j]]] <- df[[fill_area[j]]] + fill[, j]
+        }
+        if (anyNA(df[, fill_area])) stop("IPF produced NA pixel areas in pass ", i)
 
-        cat("Iteration", i, "- max diff:", max_diff, "\n")
-        if(max_diff < tol) break
+        # convergence check against the 2021 totals only. Also stop once the
+        # total gap stalls: countries IMPACT makes infeasible (more land than
+        # the pixels hold) never close and would otherwise run every pass
+        gaps     <- ipf_gap(df)$diff
+        max_diff <- max(gaps, na.rm = TRUE)
+        sum_diff <- sum(gaps, na.rm = TRUE)
+
+        cat("Iteration", i, "- max diff:", max_diff, "- total diff:", sum_diff, "\n")
+        if(max_diff < tol || prev_sum - sum_diff < 1e-3) break
+        prev_sum <- sum_diff
+    }
+
+    unclosed <- ipf_gap(df) %>% filter(diff >= tol)
+    if (nrow(unclosed) > 0) {
+        unclosed <- unclosed[order(-unclosed$diff), ]
+        warning(sprintf(
+            "IPF left a gap of at least %s (1000 ha) to the IMPACT 2021 totals in %d countries: %s",
+            tol, nrow(unclosed),
+            paste0(unclosed$cty, " (", round(unclosed$diff), ")", collapse = ", ")
+        ), call. = FALSE)
     }
 
     # recalc shares ----
@@ -236,21 +340,6 @@ luh2_build_pixels <- function(luh, shares, crop_trend, natfor_trend, other_trend
     df$plant_prox <- terra::extract(plant_prox, pts)[, 2]
     df$plant_prox[is.na(df$plant_prox)] <- 0
 
-    # Generate suitability numbers
-
-    suit <- luh2_suitability(luh = luh)
-
-    pts <- terra::vect(df, geom = c("x", "y"), crs = terra::crs(cty_rast))
-
-    df$suit_crop   <- terra::extract(suit[["suit_crop"]],   pts)[, 2]
-    df$suit_natfor <- terra::extract(suit[["suit_natfor"]], pts)[, 2]
-    df$suit_past   <- terra::extract(suit[["suit_past"]],   pts)[, 2]
-    df$suit_other  <- terra::extract(suit[["suit_other"]],  pts)[, 2]
-
-    df[, c("suit_crop","suit_natfor","suit_past","suit_other")] <-
-        lapply(df[, c("suit_crop","suit_natfor","suit_past","suit_other")],
-               function(x) ifelse(is.na(x), 0, x))
-
     # Pixel weights per country
     df <- df |>
         dplyr::group_by(cty) |>
@@ -273,6 +362,7 @@ luh2_build_pixels <- function(luh, shares, crop_trend, natfor_trend, other_trend
     df[is.na(df)] <- 0
 
     df$pid <- paste0("p", seq_len(nrow(df)))
+    attr(df, "landx0") <- landx0
     df
     # nolint end
 }

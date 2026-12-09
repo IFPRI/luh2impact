@@ -2,6 +2,8 @@ utils::globalVariables(c(
     # luh2_build_pixels
     "cty", "crop_area", "crop_slope", "natfor_area", "natfor_slope",
     "other_area", "other_slope", "past_area", "plant_area", "plant_prox",
+    # luh2_harmonize_totals
+    "impact_kha", "gap_kha", "shifted", "growth",
     # luh2_export_gdx
     "pid", "fland", "yrs", "value", "coord",
     "crop_area", "natfor_area", "past_area", "other_area", "plant_area",
@@ -27,6 +29,8 @@ utils::globalVariables(c(
     # luh2_load_faoland, luh2_compute_gdppc, luh2_fit_elasticities
     "item", "unit", "gdppc", "land", "dln_crop", "land_use",
     "elast_crop", "elast_gdppc",
+    # luh2_fit_land_shares
+    "dC", "dz",
     # luh2_plot_elasticities, luh2_export_elasticities_gdx
     "elasticity", "driver", "q1", "q3", "iqr", "is_outlier", "elast", "n_obs",
     "flag", "se_crop", "pval_crop", "se_gdppc", "pval_gdppc",

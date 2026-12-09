@@ -9,8 +9,14 @@
 #' The steps, in order: [luh2_load()]; [luh2_pool_trend()] three times, for
 #' crop, natural forest (primf + primn + secdf) and other land (secdn);
 #' [luh2_extract_year()]; [luh2_merge_planted()]; reading `LANDX0` from
-#' `impact_gdx` with `DOORMAT::readGDX()`; [luh2_build_pixels()]; and
+#' `impact_gdx` with `DOORMAT::readGDX()`; [luh2_build_pixels()], which
+#' harmonizes those totals with [luh2_harmonize_totals()]; and
 #' [luh2_export_gdx()]. Progress is reported with messages as it goes.
+#'
+#' The `impact_total` written to the GDX is the harmonized `LANDX0`, not the
+#' raw one: IMPACT's `other` land is shifted by a constant per country so
+#' that the pools add up to the available pixel land. Year-on-year changes
+#' are unchanged.
 #'
 #' Protected areas are not processed here. Pass an already-rasterized WDPA
 #' layer through `pa_tif` if protected area should be carried into LUMEN; see
@@ -114,8 +120,10 @@ luh2gdx <- function(states_nc,
         pa_tif       = pa_tif
     )
 
+    # Export the IMPACT totals as harmonized in luh2_build_pixels(), so that
+    # LUMEN's control totals match the pixel areas
     message("Exporting GDX to ", output_gdx, "...")
-    luh2_export_gdx(df, landx0, output_gdx)
+    luh2_export_gdx(df, attr(df, "landx0"), output_gdx)
 
     message("Done.")
     invisible(output_gdx)

@@ -154,12 +154,12 @@ luh2_export_gdx <- function(df, landx0, output_gdx) {
                    description = "WDPA protected area coverage by IMPACT country (000 ha)")
 
     # suit: suitability index per pixel per pool
-    suit_df <- df %>%
+    suit_df <- df |>
         dplyr::select(pid,
                       crop   = suit_crop,
                       natfor = suit_natfor,
                       past   = suit_past,
-                      other  = suit_other) %>%
+                      other  = suit_other) |>
         tidyr::pivot_longer(-pid, names_to = "fland", values_to = "value")
 
     m$addParameter("suit", c(pid_set, fland_set),

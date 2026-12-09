@@ -21,6 +21,10 @@
 #'     aggregate protected area floor in 1000 ha.}
 #'   \item{`BII_COEFF(cty,fland)`}{Written only when `bii_coeff` is supplied:
 #'     the biodiversity intactness coefficient per pool, 0 to 1.}
+#'   \item{`LANDSHARE(cty,pool)` and `LANDGDP(cty,pool)`}{Written only when
+#'     `shares` is supplied: the displacement shares and income terms from
+#'     [luh2_fit_land_shares()], used by IMPACT's hectare-based `QNONCROP`
+#'     and `QPLANTFOR`.}
 #' }
 #' The `driver` index of the elasticity parameters takes the values `crop`
 #' and `gdppc`.
@@ -47,6 +51,8 @@
 #'   `value` (0 to 1), e.g. from [luh2_bii_coeff_cty()] or
 #'   [luh2_bii_coeff_cty_pixel()]. Written as `BII_COEFF(cty,fland)`.
 #'   Default `NULL`.
+#' @param shares Optional data frame returned by [luh2_fit_land_shares()].
+#'   Written as `LANDSHARE` and `LANDGDP`. Default `NULL`.
 #' @param author Character. Recorded in the GDX as provenance. Defaults to
 #'   the OS user running the session (`Sys.info()[["user"]]`) rather than the
 #'   package maintainer, since the point is to record who generated this
@@ -72,7 +78,7 @@
 #' @export
 luh2_export_elasticities_gdx <- function(results, faoland, output_gdx, base_year = 2021,
                                          extra_land00 = NULL, pa00 = NULL, bii_coeff = NULL,
-                                         author = NULL) {
+                                         shares = NULL, author = NULL) {
     if (is.null(author)) {
         author <- tryCatch(Sys.info()[["user"]], error = function(e) NA_character_)
         if (is.na(author) || !nzchar(author)) author <- "unknown"
@@ -153,6 +159,21 @@ luh2_export_elasticities_gdx <- function(results, faoland, output_gdx, base_year
             domain = list("*", "*"),
             records = as.data.frame(bii_coeff[, c("cty", "fland", "value")]),
             description = "BII coefficient per country per land pool (0-1)"
+        )
+    }
+
+    if (!is.null(shares)) {
+        m$addParameter(
+            name = "LANDSHARE",
+            domain = list("*", "*"),
+            records = as.data.frame(shares[shares$share != 0, c("cty", "pool", "share")]),
+            description = "1000 ha of pool per 1000 ha of cropland gained (sums to -1 per country)"
+        )
+        m$addParameter(
+            name = "LANDGDP",
+            domain = list("*", "*"),
+            records = as.data.frame(shares[shares$gdp != 0, c("cty", "pool", "gdp")]),
+            description = "1000 ha of pool per unit change in log GDP per capita (sums to 0 per country)"
         )
     }
 

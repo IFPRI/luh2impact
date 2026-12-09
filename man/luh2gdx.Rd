@@ -57,8 +57,14 @@ needs to be redone.
 The steps, in order: \code{\link[=luh2_load]{luh2_load()}}; \code{\link[=luh2_pool_trend]{luh2_pool_trend()}} three times, for
 crop, natural forest (primf + primn + secdf) and other land (secdn);
 \code{\link[=luh2_extract_year]{luh2_extract_year()}}; \code{\link[=luh2_merge_planted]{luh2_merge_planted()}}; reading \code{LANDX0} from
-\code{impact_gdx} with \code{DOORMAT::readGDX()}; \code{\link[=luh2_build_pixels]{luh2_build_pixels()}}; and
+\code{impact_gdx} with \code{DOORMAT::readGDX()}; \code{\link[=luh2_build_pixels]{luh2_build_pixels()}}, which
+harmonizes those totals with \code{\link[=luh2_harmonize_totals]{luh2_harmonize_totals()}}; and
 \code{\link[=luh2_export_gdx]{luh2_export_gdx()}}. Progress is reported with messages as it goes.
+
+The \code{impact_total} written to the GDX is the harmonized \code{LANDX0}, not the
+raw one: IMPACT's \code{other} land is shifted by a constant per country so
+that the pools add up to the available pixel land. Year-on-year changes
+are unchanged.
 
 Protected areas are not processed here. Pass an already-rasterized WDPA
 layer through \code{pa_tif} if protected area should be carried into LUMEN; see
@@ -90,6 +96,7 @@ Other pixel pipeline functions:
 \code{\link{luh2_crop_trend}()},
 \code{\link{luh2_export_gdx}()},
 \code{\link{luh2_extract_year}()},
+\code{\link{luh2_harmonize_totals}()},
 \code{\link{luh2_load}()},
 \code{\link{luh2_merge_planted}()},
 \code{\link{luh2_pool_trend}()},

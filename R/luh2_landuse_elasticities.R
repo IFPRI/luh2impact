@@ -67,7 +67,9 @@
 #'   Default `NULL`.
 #'
 #' @return Invisibly, a list with `results` (the elasticity estimates from
-#'   [luh2_fit_elasticities()]) and `output_gdx` (the path written).
+#'   [luh2_fit_elasticities()]), `shares` (the displacement shares from
+#'   [luh2_fit_land_shares()], written as `LANDSHARE` and `LANDGDP`) and
+#'   `output_gdx` (the path written).
 #' @section Requirements:
 #' Needs the `gamstransfer` package, which is shipped with GAMS rather than
 #' installed from CRAN.
@@ -118,6 +120,10 @@ luh2_landuse_elasticities <- function(fao_land_csv, sets_xlsx, ssp_gdx, fao_coun
     message("Fitting land-use elasticities...")
     fit <- luh2_fit_elasticities(faoland, gdppc, year_max = year_max, min_obs = min_obs)
 
+    message("Fitting land-budget-consistent displacement shares...")
+    shares <- luh2_fit_land_shares(faoland, gdppc, year_max = year_max, min_obs = min_obs,
+                                   base_year = base_year)
+
     if (!is.null(plot_dir)) {
         message("Plotting elasticities...")
         luh2_plot_elasticities(fit$results, region_map_xlsx = region_map_xlsx, region = region, output_dir = plot_dir)
@@ -155,8 +161,9 @@ luh2_landuse_elasticities <- function(fao_land_csv, sets_xlsx, ssp_gdx, fao_coun
 
     message("Exporting GDX to ", output_gdx, "...")
     luh2_export_elasticities_gdx(fit$results, faoland, output_gdx, base_year = base_year,
-                                 extra_land00 = extra_land00, pa00 = pa00, bii_coeff = bii_coeff)
+                                 extra_land00 = extra_land00, pa00 = pa00, bii_coeff = bii_coeff,
+                                 shares = shares)
 
     message("Done.")
-    invisible(list(results = fit$results, output_gdx = output_gdx))
+    invisible(list(results = fit$results, shares = shares, output_gdx = output_gdx))
 }

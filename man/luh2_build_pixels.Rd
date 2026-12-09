@@ -70,6 +70,9 @@ index from \code{\link[=luh2_suitability]{luh2_suitability()}}.}
 \code{w_other_loss}, \code{w_other_gain}, \code{w_past}, \code{w_plant}}{Allocation
 weights, each summing to 1 within a country.}
 }
+The harmonized IMPACT totals returned by \code{\link[=luh2_harmonize_totals]{luh2_harmonize_totals()}} are
+attached as the attribute \code{"landx0"}; pass them to \code{\link[=luh2_export_gdx]{luh2_export_gdx()}} so
+that LUMEN's control totals match the pixels.
 }
 \description{
 Rasterizes the IMPACT regions shapefile onto the LUH2 grid, merges every
@@ -79,13 +82,32 @@ weights LUMEN uses to place land use change within a country. This is the
 step that produces everything \code{\link[=luh2_export_gdx]{luh2_export_gdx()}} writes.
 }
 \details{
-Pixel areas are reconciled with the IMPACT control totals by iterative
-proportional fitting: up to 20 passes that distribute each country's gap
+The IMPACT control totals are first harmonized with the pixels by
+\code{\link[=luh2_harmonize_totals]{luh2_harmonize_totals()}}, which shifts IMPACT's \code{other} land so that each
+country's pools add up to its available pixel land. Without that step the
+fitting below cannot close the gap wherever IMPACT reports more land than
+the pixels hold.
+
+Pixel areas are then reconciled with the harmonized totals by iterative
+proportional fitting: up to 100 passes that distribute each country's gap
 for a pool across its pixels in proportion to the pool's current pixel
 area, cap each pixel at its available land, and rescale when the pools
-together overshoot. The loop stops early once the largest country level
-absolute gap falls below 1000 ha, and progress is printed for each pass.
-The control totals are taken from \code{landx0} for 2021, which is hard-coded.
+together overshoot. Each pass then runs a fill step: land left free in a
+pixel (for instance where LUH2 forest exceeds FAO forest and the forest
+pool shrinks) is handed to the pools still short of their country total,
+split within the pixel in proportion to each pool's deficit times its
+suitability index (plus 0.01, so land unsuitable for every short pool is
+still filled), and capped so no country receives more of a pool than it
+is short of. Planted forest uses the natural forest suitability. Without
+this step land could only move into pools already present in a pixel.
+Suitability is therefore computed before the IPF. The loop stops early
+once the largest country level absolute gap falls below 1000 ha, or once
+the total gap improves by less than 1 ha in a pass (countries where IMPACT
+reports more land than the pixels hold can never close), and progress is
+printed for each pass.
+A warning lists any countries still above that tolerance after the last
+pass. The control totals are taken from \code{landx0} for 2021, which is
+hard-coded.
 
 Two other fixed choices are worth knowing about. Pixels are assigned to
 countries with \code{touches = TRUE}, so border pixels go to a country instead
@@ -105,6 +127,7 @@ Other pixel pipeline functions:
 \code{\link{luh2_crop_trend}()},
 \code{\link{luh2_export_gdx}()},
 \code{\link{luh2_extract_year}()},
+\code{\link{luh2_harmonize_totals}()},
 \code{\link{luh2_load}()},
 \code{\link{luh2_merge_planted}()},
 \code{\link{luh2_pool_trend}()},

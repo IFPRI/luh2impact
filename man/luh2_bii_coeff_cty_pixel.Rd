@@ -23,14 +23,16 @@ shape as \code{\link[=luh2_bii_coeff_cty]{luh2_bii_coeff_cty()}}'s output, ready
 }
 \description{
 Reads a pre-computed pixel-derived \code{BII_COEFF(cty,fland)} table, built
-from Nguyen's 2020 land use and biodiversity intactness rasters, as an
+from the 2020 land use and biodiversity intactness rasters of Nguyen et
+al. (2025), as an
 alternative to the literature-based \code{\link[=luh2_bii_coeff_cty]{luh2_bii_coeff_cty()}}. Unlike that
 function, every pool (\code{crop}, \code{urban}, \code{past}, \code{plant}, \code{natfor},
 \code{other}) gets a country-specific value taken from imagery, not just
 \code{natfor}.
 }
 \details{
-The default table is built from Nguyen's \code{Landuse_Fraction} rasters
+The default table is built from the \code{Landuse_Fraction} rasters of Nguyen et
+al. (2025)
 (0.02 degree fractional coverage per class: agro, crop, past, prim, secd,
 urbn), which are pixel-for-pixel co-registered with the BII raster
 (identical size, pixel size, origin and extent), so each pool's
@@ -43,7 +45,7 @@ version was kept as the faster and better-aligned path. Both tables ship
 with the package and either can be passed to \code{pixel_csv}.
 
 \code{natfor} and \code{other} cannot be separated from this pixel data alone:
-Nguyen's primary and secondary vegetation classes are organized by
+the primary and secondary vegetation classes of Nguyen et al. are organized by
 successional and management-intensity stage rather than by cover type
 (primary vegetation is any low-disturbance land, whether forest,
 grassland, desert or tundra, and secondary vegetation mixes regenerating
@@ -59,8 +61,8 @@ would push \code{natfor} above the physical ceiling of 1.0; those seven have
 \code{natfor} capped at 1.0 and \code{other} re-solved from the mass balance alone,
 which the \code{natfor_capped} column of the CSV flags.
 
-Two caveats on how far these numbers can be pushed. Nguyen's fitted BII
-model retained only primary vegetation, cropland and urban fractions as
+Two caveats on how far these numbers can be pushed. The fitted BII
+model of Nguyen et al. retained only primary vegetation, cropland and urban fractions as
 significant land use predictors, alongside human-impact covariates
 (roads, population density, travel time, geographic distance); pasture
 and agroforestry fractions did not survive variable selection. So \code{past}
@@ -90,6 +92,17 @@ build these tables from the raw rasters are not part of the package.
 bii <- luh2_bii_coeff_cty_pixel()
 head(bii)
 }
+\references{
+Nguyen, C. T., Vackarova, D. and Weinzettel, J. (2025). Consistent global
+dataset on biodiversity intactness footprint of agricultural production
+from 2000 to 2020. Scientific Data 12, 1613.
+\doi{10.1038/s41597-025-05901-0}
+
+Nguyen, C. T., Vackarova, D. and Weinzettel, J. (2025). Consistent global
+datasets on land use, biodiversity intactness index, and biodiversity
+intactness footprint of agricultural production from 2000 to 2020.
+Figshare. \doi{10.6084/m9.figshare.28303442}
+}
 \seealso{
 \code{\link[=luh2_bii_coeff_cty]{luh2_bii_coeff_cty()}} for the literature-based alternative.
 
@@ -98,6 +111,7 @@ Other country pipeline functions:
 \code{\link{luh2_compute_gdppc}()},
 \code{\link{luh2_export_elasticities_gdx}()},
 \code{\link{luh2_fit_elasticities}()},
+\code{\link{luh2_fit_land_shares}()},
 \code{\link{luh2_landuse_elasticities}()},
 \code{\link{luh2_load_faoland}()},
 \code{\link{luh2_natfor_primary_share_cty}()},

@@ -12,6 +12,7 @@ luh2_export_elasticities_gdx(
   extra_land00 = NULL,
   pa00 = NULL,
   bii_coeff = NULL,
+  shares = NULL,
   author = NULL
 )
 }
@@ -44,6 +45,9 @@ land rather than a \code{LAND00} pool. Default \code{NULL}.}
 \code{value} (0 to 1), e.g. from \code{\link[=luh2_bii_coeff_cty]{luh2_bii_coeff_cty()}} or
 \code{\link[=luh2_bii_coeff_cty_pixel]{luh2_bii_coeff_cty_pixel()}}. Written as \code{BII_COEFF(cty,fland)}.
 Default \code{NULL}.}
+
+\item{shares}{Optional data frame returned by \code{\link[=luh2_fit_land_shares]{luh2_fit_land_shares()}}.
+Written as \code{LANDSHARE} and \code{LANDGDP}. Default \code{NULL}.}
 
 \item{author}{Character. Recorded in the GDX as provenance. Defaults to
 the OS user running the session (\code{Sys.info()[["user"]]}) rather than the
@@ -80,6 +84,10 @@ passed through \code{extra_land00}.}
 aggregate protected area floor in 1000 ha.}
 \item{\code{BII_COEFF(cty,fland)}}{Written only when \code{bii_coeff} is supplied:
 the biodiversity intactness coefficient per pool, 0 to 1.}
+\item{\code{LANDSHARE(cty,pool)} and \code{LANDGDP(cty,pool)}}{Written only when
+\code{shares} is supplied: the displacement shares and income terms from
+\code{\link[=luh2_fit_land_shares]{luh2_fit_land_shares()}}, used by IMPACT's hectare-based \code{QNONCROP}
+and \code{QPLANTFOR}.}
 }
 The \code{driver} index of the elasticity parameters takes the values \code{crop}
 and \code{gdppc}.
@@ -103,6 +111,7 @@ Other country pipeline functions:
 \code{\link{luh2_bii_coeff_cty_pixel}()},
 \code{\link{luh2_compute_gdppc}()},
 \code{\link{luh2_fit_elasticities}()},
+\code{\link{luh2_fit_land_shares}()},
 \code{\link{luh2_landuse_elasticities}()},
 \code{\link{luh2_load_faoland}()},
 \code{\link{luh2_natfor_primary_share_cty}()},

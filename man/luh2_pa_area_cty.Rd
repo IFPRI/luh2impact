@@ -43,6 +43,7 @@ Other country pipeline functions:
 \code{\link{luh2_compute_gdppc}()},
 \code{\link{luh2_export_elasticities_gdx}()},
 \code{\link{luh2_fit_elasticities}()},
+\code{\link{luh2_fit_land_shares}()},
 \code{\link{luh2_landuse_elasticities}()},
 \code{\link{luh2_load_faoland}()},
 \code{\link{luh2_natfor_primary_share_cty}()},
