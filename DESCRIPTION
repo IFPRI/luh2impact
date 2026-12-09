@@ -1,7 +1,7 @@
 Package: luh2impact
 Type: Package
 Title: Process LUH2 Land Use Data for IMPACT Model Integration
-Version: 3.2.0
+Version: 4.0.0
 Authors@R: c(
     person(
       "Abhijeet", "Mishra",
@@ -42,7 +42,8 @@ Imports:
     magrittr (>= 2.0.3),
     data.table (>= 1.14.8),
     openxlsx2 (>= 1.9),
-    ggrepel (>= 0.9.6),
+    quadprog (>= 1.5.8),
+    ggrepel (>= 0.9.8),
     ggpubr (>= 0.6.0),
     grDevices,
     stats,

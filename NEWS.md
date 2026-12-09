@@ -1,3 +1,66 @@
+# luh2impact 4.0.0
+
+* `luh2_bii_coeff_cty_pixel()` now cites the source of the rasters behind
+  its shipped tables: Nguyen, Vackarova and Weinzettel (2025), Scientific
+  Data 12:1613, <https://doi.org/10.1038/s41597-025-05901-0>, data on
+  Figshare <https://doi.org/10.6084/m9.figshare.28303442>.
+* New `luh2_fit_land_shares()` estimates, per country, the hectares of
+  natural forest, pasture and other land lost per hectare of cropland
+  gained, plus income terms, fitting the pools jointly in hectares with the
+  land budget imposed (shares sum to -1, income terms to 0, planted forest
+  is never displaced by cropland and does not shrink with income). It
+  replaces the per-pool log elasticities of `luh2_fit_elasticities()` in
+  IMPACT, which did not add up: at 2021 areas Brazil's elasticities removed
+  2.26 ha of forest and pasture per hectare of new cropland, and IMPACT's
+  residual `other` absorbed the difference. The model has no intercept, so
+  that it matches the equation IMPACT projects with.
+* `luh2_landuse_elasticities()` fits the shares as well, and
+  `luh2_export_elasticities_gdx()` writes them as `LANDSHARE(cty,pool)` and
+  `LANDGDP(cty,pool)` when given `shares`. `LANDELAS` is still written for
+  comparison.
+* `quadprog` added to `Imports`.
+* `luh2_harmonize_totals()` adds IMPACT's urban growth since the base year
+  back into `other`. LUMEN keeps urban land fixed, so when IMPACT grows
+  urban land (`QURBAN`) its five pools shrink while LUMEN's pixels conserve
+  land; the gap ended up in LUMEN's `other` and forced spurious transitions
+  out of cropland.
+
+* New `luh2_harmonize_totals()` shifts IMPACT's `other` land by a constant per
+  country so that the IMPACT pools add up to the available pixel land.
+  IMPACT follows FAOSTAT, whose total includes inland water and urban land
+  that `avail_kha` excludes, so in many countries IMPACT reported more land
+  than the pixels could hold, the IPF could not close, and LUMEN carried the
+  shortfall as slack every year. Year-on-year changes are unchanged. Where
+  `other` would turn negative it is floored at 0 with a warning.
+* `luh2_build_pixels()` calls it before the IPF and attaches the harmonized
+  totals to its result as `attr(df, "landx0")`; `luh2gdx()` exports those as
+  `impact_total`, so LUMEN's control totals now match the pixel areas.
+* Fixed the IPF zeroing every pixel in a country whose pixels held none of a
+  pool that IMPACT reported (for example planted forest in Saudi Arabia), or
+  where IMPACT had no row for a pool: `0/0` and `NA` spread through the
+  rescaling and were then replaced with 0, leaving 53 countries with an
+  all-zero baseline. Such pools now stay empty and the rest of the pixel is
+  fitted normally.
+* The IPF convergence check compared the pixels against every IMPACT year
+  instead of 2021, so it never passed and always ran all 20 passes. It now
+  uses 2021, and a warning lists any countries still off by more than the
+  tolerance after the last pass.
+* The IPF gains a fill step. The proportional step can only grow a pool in
+  pixels that already hold it, so where LUH2 and IMPACT define pools
+  differently (LUH2 natural forest follows potential vegetation, IMPACT
+  follows FAO forest; Canada has 647 Mha of the former and 350 Mha of the
+  latter) the freed land stayed unassigned: 1.12 billion ha in total, and
+  no country converged. Each pass now hands every pixel's free land to the
+  pools still short in its country, split by deficit times suitability
+  (planted forest uses natural forest suitability). Suitability is
+  therefore computed before the IPF. All countries except those IMPACT
+  makes infeasible now match their totals to within 1e-6 (1000 ha).
+* The IPF runs up to 100 passes and stops early once the total gap stops
+  improving, rather than a fixed 20.
+* `luh2_harmonize_totals()` warns separately about countries where the
+  totals cannot be matched in the base year and countries where `other` is
+  only floored in later years.
+
 # luh2impact 3.2.0
 
 * Documentation overhaul ahead of publishing the package. Roxygen markdown is
